@@ -1,5 +1,5 @@
 tap "achannarasappa/tap", "https://github.com/achannarasappa/tap.git", trusted: true
-tap "bjarneo/cliamp"
+tap "bjarneo/cliamp", trusted: { formulae: ["cliamp"] }
 tap "browsh-org/browsh", trusted: true
 tap "jotta/cli", trusted: true
 tap "lizardbyte/homebrew", trusted: true
@@ -53,6 +53,8 @@ brew "gh"
 brew "git-crypt"
 # GNU implementation of which utility
 brew "gnu-which"
+# Program providing model for GNU coding standards and practices
+brew "hello"
 # Improved top (interactive process viewer)
 brew "htop"
 # Tools and libraries to manipulate images in select formats
@@ -127,43 +129,5 @@ brew "wakeonlan"
 brew "whisper.cpp"
 # Process YAML, JSON, XML, CSV and properties documents from the CLI
 brew "yq"
-# A retro terminal music player inspired by Winamp 2.x
-brew "bjarneo/cliamp/cliamp", trusted: true
-# The modern, text-based browser
-brew "browsh-org/browsh/browsh", trusted: true
-# Self-hosted game stream host for Moonlight
-brew "lizardbyte/homebrew/sunshine", trusted: true
-# Modern TUI for managing Homebrew packages and casks on macOS and Linux
-brew "valkyrie00/bbrew/bbrew"
-# Android SDK component
-cask "android-platform-tools"
-cask "font-0xproto-nerd-font"
-cask "font-blex-mono-nerd-font"
-cask "font-caskaydia-mono-nerd-font"
-cask "font-comic-shanns-mono-nerd-font"
-cask "font-droid-sans-mono-nerd-font"
-cask "font-fira-code-nerd-font"
-cask "font-go-mono-nerd-font"
-cask "font-hack-nerd-font"
-cask "font-jetbrains-mono-nerd-font"
-cask "font-sauce-code-pro-nerd-font"
-cask "font-source-code-pro"
-cask "font-symbols-only-nerd-font"
-cask "font-ubuntu-nerd-font"
-cargo "atuin"
-cargo "bat"
-cargo "cargo-binstall"
-cargo "dysk"
-cargo "eza"
-cargo "fd-find"
-cargo "linutil_tui"
-cargo "ripgrep"
-cargo "starship"
-cargo "tealdeer"
-cargo "television"
-cargo "yazi-build"
-cargo "yazi-cli"
-cargo "yazi-fm"
-cargo "zoxide"
 npm "@google/gemini-cli"
 npm "pnpm"
