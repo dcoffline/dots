@@ -9,7 +9,7 @@ AutoUpdate=registry
 Network=homelab.network
 
 # Expose the API to your local network / host loopback
-PublishPort=127.0.0.1:11434:11434
+PublishPort=100.91.54.39:11434:11434
 
 # Persistent storage for downloaded models
 Volume=%h/.local/share/ollama:/root/.ollama:Z

@@ -39,7 +39,7 @@ Environment=DERIVER_MODEL_CONFIG__FALLBACK__OVERRIDES__BASE_URL=http://freellmap
 # Vector Embedding via Local Ollama (Instant & 100% Private)
 Environment=EMBEDDING_MODEL_CONFIG__TRANSPORT=openai
 Environment=EMBEDDING_MODEL_CONFIG__MODEL=nomic-embed-text
-Environment=EMBEDDING_MODEL_CONFIG__OVERRIDES__BASE_URL=http://ollama:11434/v1
+Environment=EMBEDDING_MODEL_CONFIG__OVERRIDES__BASE_URL=http://100.91.54.39:11434/v1
 Environment=EMBEDDING_MODEL_CONFIG__OVERRIDES__API_KEY=ollama
 Environment=EMBEDDING_VECTOR_DIMENSIONS=768
 
