@@ -59,5 +59,3 @@ config/sunshine/credentials/
 local/lib/python*/
 local/lib/*.so
 
-# Hermes agent state (stowed through to fortress)
-local/share/hermes/
