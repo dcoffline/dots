@@ -25,6 +25,8 @@ set +a
 
 # ────── INTERACTIVE HYGIENE ──────
 export GPG_TTY=$(tty 2>/dev/null)
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
 
 # Clear 32-bit Steam extest preload if terminal inherited Steam's environment
 if [[ "${LD_PRELOAD:-}" == *"/usr/lib/extest/libextest.so"* ]]; then
@@ -139,7 +141,7 @@ if [[ ${TERM:-} != "dumb" ]]; then
 fi
 _init_zoxide=$(type -P zoxide) && _init_bins+=("$_init_zoxide")
 
-if (( ${#_init_bins[@]} > 0 )); then
+if ((${#_init_bins[@]} > 0)); then
   _init_stamps=()
   if [ "${IS_MAC:-0}" -eq 1 ]; then
     while IFS= read -r _s; do _init_stamps+=("$_s"); done < <(stat -Lf '%d:%i:%z:%m' "${_init_bins[@]}" 2>/dev/null)
@@ -149,7 +151,7 @@ if (( ${#_init_bins[@]} > 0 )); then
   _stamp_idx=0
   if [[ -n $_init_starship ]]; then
     _source_cached_init starship "$_init_starship" "${_init_stamps[$_stamp_idx]:-}" init bash --print-full-init
-    (( _stamp_idx++ ))
+    ((_stamp_idx++))
   fi
   if [[ -n $_init_zoxide ]]; then
     _source_cached_init zoxide "$_init_zoxide" "${_init_stamps[$_stamp_idx]:-}" init bash
@@ -200,3 +202,8 @@ fi
 ### bling.sh source start
 test -f /usr/share/bazzite-cli/bling.sh && source /usr/share/bazzite-cli/bling.sh
 ### bling.sh source end
+
+# Hermes Agent command
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+
+. "/home/eric/.local/bin/env"
