@@ -1,0 +1,27 @@
+[Unit]
+Description=Pi-hole DNS (rootful system unit, /etc/containers/systemd — rootless cannot bind :53)
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=pihole
+Image=docker.io/pihole/pihole:latest
+Network=host
+AddCapability=CAP_NET_ADMIN CAP_NET_RAW
+Volume=/var/home/eric/.local/share/pihole/config:/etc/pihole:Z
+Volume=/var/home/eric/.local/share/pihole/dnsmasq.d:/etc/dnsmasq.d:Z
+Environment=TZ=America/New_York
+Environment=FTLCONF_webserver_port=8080
+Environment=FTLCONF_dns_interface=enp37s0
+Environment=FTLCONF_dns_listeningMode=bind
+AutoUpdate=registry
+
+[Service]
+Restart=always
+RestartSec=5
+Environment=PODMAN_SYSTEMD_UNIT=%n
+KillMode=mixed
+NotifyAccess=all
+
+[Install]
+WantedBy=multi-user.target
