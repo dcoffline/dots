@@ -58,3 +58,6 @@ config/sunshine/credentials/
 # Local lib runtime artifacts (prevent folding/stow pollution)
 local/lib/python*/
 local/lib/*.so
+
+# Hermes agent state (stowed through to fortress)
+local/share/hermes/
