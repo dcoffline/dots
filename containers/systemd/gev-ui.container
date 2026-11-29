@@ -1,0 +1,11 @@
+[Unit]
+Description=GEV web UI (gods-eye-view vite dev server)
+[Container]
+Image=localhost/gev-ui:latest
+Network=homelab
+PublishPort=4173:4173
+AutoUpdate=registry
+[Service]
+Restart=always
+[Install]
+WantedBy=default.target

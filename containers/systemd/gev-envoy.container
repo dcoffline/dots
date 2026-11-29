@@ -1,0 +1,11 @@
+[Unit]
+Description=GEV voice envoy (aiortc WebRTC + piper TTS)
+[Container]
+Image=localhost/gev-envoy:latest
+Network=host
+Exec=python -m src
+AutoUpdate=registry
+[Service]
+Restart=always
+[Install]
+WantedBy=default.target
