@@ -60,7 +60,8 @@ while IFS= read -r path; do
     config)     base="$HOME/.config" ;;
     local)      base="$HOME/.local" ;;
     Library)    base="$HOME/Library" ;;
-    containers) base="$HOME/.config/containers" ;;
+    containers/containers) base="$HOME/.config" ;;
+    containers/systemd)   base="$HOME/.config" ;;
     *) continue ;;
   esac
   # Exemptions: home/.secrets is the git-crypt reinstall backup (the live

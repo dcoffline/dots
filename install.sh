@@ -29,7 +29,7 @@ for arg in "$@"; do
     echo "Usage: $(basename "$0") [OPTIONS]"
     echo ""
     echo "Options:"
-    echo "  -c, --containers   Stow the fortress container set (~/.config/containers/systemd)"
+    echo "  -c, --containers   Stow the fortress container set (~/.config/containers + fortress systemd user units)"
     echo "      --ollama       Stow ONLY the ollama quadlet (bee); conflicts with --containers"
     echo "      --no-apps      Skip installing CLI tools, packages, and apps (only stow symlinks)"
     echo "  -h, --help         Show this help message"
@@ -264,14 +264,17 @@ if [ "$INCLUDE_CONTAINERS" -eq 1 ]; then
   # (this stow build has no --no-folding; an empty target tree-folds into one
   # symlink and locks out any other package targeting the same dir).
   touch "$CT_SYSTEMD/.keep"
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME/.config/containers" containers
+  # Package nests its payloads (containers/, systemd/user/) so ONE stow of the
+  # package with -t ~/.config lays both ~/.config/containers and
+  # ~/.config/systemd/user — non-fortress hosts (bare/--ollama) get neither.
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME/.config" containers
   rm -f "$CT_SYSTEMD/.keep"
   # fortress never runs ollama — remove it if a previous --ollama stow left it
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$CT_SYSTEMD" ollama 2>/dev/null || true
 elif [ "$INCLUDE_OLLAMA" -eq 1 ]; then
   echo "[ 🦙 Stowing ollama quadlet only (--ollama)... ]"
   # bee runs nothing else — remove any fortress-set symlinks from a previous run
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config/containers" containers 2>/dev/null || true
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" containers 2>/dev/null || true
   mkdir -p "$CT_SYSTEMD"
   touch "$CT_SYSTEMD/.keep"
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$CT_SYSTEMD" ollama
@@ -279,9 +282,9 @@ elif [ "$INCLUDE_OLLAMA" -eq 1 ]; then
 else
   echo "[ ⏭️  Skipping container symlinks (pass --containers or --ollama)... ]"
   # Remove any previously stowed container symlinks pointing into this repo
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config/containers" containers 2>/dev/null || true
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" containers 2>/dev/null || true
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$CT_SYSTEMD" ollama 2>/dev/null || true
-  rmdir "$HOME/.config/containers" 2>/dev/null || true
+  rmdir "$HOME/.config/containers/systemd" "$HOME/.config/containers" 2>/dev/null || true
   if is_link_to_dots "$HOME/.config/containers"; then
     rm -rf "$HOME/.config/containers"
   fi
