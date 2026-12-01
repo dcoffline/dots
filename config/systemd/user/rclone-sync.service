@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 Type=exec
-ExecStart=/usr/bin/just sync-gdrive
+ExecStart=/home/linuxbrew/.linuxbrew/bin/just sync-gdrive
 
 [Install]
 WantedBy=default.target

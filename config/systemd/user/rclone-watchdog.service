@@ -5,4 +5,4 @@ RequiresMountsFor=%h/.mnt/2T
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/just --justfile %h/.justfile check-mounts
+ExecStart=/home/linuxbrew/.linuxbrew/bin/just --justfile %h/.justfile check-mounts

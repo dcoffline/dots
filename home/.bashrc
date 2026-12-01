@@ -207,3 +207,7 @@ test -f /usr/share/bazzite-cli/bling.sh && source /usr/share/bazzite-cli/bling.s
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
 
 [ -f "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"
+
+
+# Added by Antigravity CLI installer
+export PATH="/var/home/eric/.local/bin:$PATH"

@@ -5,6 +5,7 @@ After=searxng.service
 [Container]
 ContainerName=searxng-relay
 Image=localhost/searxng-relay:latest
+Pull=never
 Network=homelab.network
 # No PublishPort: fleet convention - freellmapi reaches it via container DNS
 # http://searxng-relay:8080/search (Tavily wire shape, bearer-auth'd).
