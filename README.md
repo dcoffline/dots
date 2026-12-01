@@ -146,7 +146,6 @@ Stowed into `~/.local/bin/`.
 | `just backup-athena` / `just restore-athena` | Back up and restore Athena state, Quadlets, user units, and secrets |
 | `just backup-nextcloud` | Back up the Nextcloud database, config, and Quadlets |
 | `just sync-gdrive` / `just resync-gdrive` | Bisync Nextcloud with Google Drive, or do a one-time re-sync |
-| `just install-openwispr` | Install OpenWispr speech-to-text and its desktop launcher |
 | `just install-agy` | Install or update the Google Antigravity CLI |
 | `just clean-apple [dir]` | Remove macOS `._*` and `.DS_Store` junk |
 

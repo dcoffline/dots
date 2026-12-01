@@ -1,10 +1,5 @@
 [Unit]
-Description=Daily Immich Backup (DB dump + library sync)
-
+Description=Immich nightly database backup to 10T
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/just --justfile %h/.justfile backup-immich
-TimeoutStartSec=4h
-
-[Install]
-WantedBy=default.target
+ExecStart=%h/.local/bin/immich-backup.sh

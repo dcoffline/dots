@@ -1,0 +1,6 @@
+[Unit]
+Description=Nightly fortress state snapshot to bee 1P (stage B, user)
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/src/dots/local/bin/fortress-snapshot.sh
+TimeoutStartSec=1800

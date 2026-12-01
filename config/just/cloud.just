@@ -216,36 +216,11 @@ restow-nextcloud *args:
     fi
     echo "✅ Nextcloud folders restowed."
 
-# Keep GDrive synced with Nextcloud Documents
+# GDrive <-> 10T/Documents bisync — now scheduled via gdrive-sync.timer (every 6h).
+# This recipe is a manual trigger of the same script (dots/local/bin/gdrive-sync.sh).
+[no-cd]
 sync-gdrive:
-    #!/usr/bin/env bash
-    source "$HOME/.config/just/lib/common.sh"
-
-    RCLONE="$(resolve_rclone_bin)"
-
-    # Exit if a sync is already running to avoid overlaps
-    if pidof -x "$(basename "$0")" -o %PPID >/dev/null; then
-        echo "Sync already running. Exiting."
-        exit 1
-    fi
-
-    # Ensure host user eric owns all local files so rclone can set timestamps (chtimes).
-    # Nextcloud container (UID 524320) retains access via default ACLs.
-    podman unshare chown -R 0:0 /var/home/eric/.mnt/10T/Documents 2>/dev/null || true
-
-    clear_stale_bisync_lock "$HOME/.cache/rclone/bisync/var_home_eric_.mnt_10T_Documents..GDrive_.lck"
-
-    # Completely hide Google Docs/Sheets
-    export RCLONE_DRIVE_SKIP_GDOC=true
-
-    echo "=== Running Bisync between /var/home/eric/.mnt/10T/Documents and GDrive: ==="
-    if ! "$RCLONE" bisync /var/home/eric/.mnt/10T/Documents GDrive: --slow-hash-sync-only --recover --resilient --tpslimit 10 --exclude '**/.trash/**' --exclude '**/.Trash*/**' --exclude '**/.Trash-1000/**' --exclude '**/.DS_Store' --exclude '**/._*' --drive-skip-shortcuts --drive-skip-dangling-shortcuts -v; then
-        echo "⚠️ Bisync failed. If this is your first time running bisync, you must run:"
-        echo "  just resync-gdrive"
-        exit 1
-    fi
-
-    echo "=== Sync Complete ==="
+    bash "$HOME/src/dots/local/bin/gdrive-sync.sh" && tail -2 "$HOME/.local/share/hermes/logs/gdrive-sync.log"
 
 # Resync GDrive with Nextcloud Documents (recovery / initial setup)
 resync-gdrive:
@@ -254,9 +229,8 @@ resync-gdrive:
 
     RCLONE="$(resolve_rclone_bin)"
 
-    # Ensure host user eric owns all local files so rclone can set timestamps (chtimes).
-    # Nextcloud container (UID 524320) retains access via default ACLs.
-    podman unshare chown -R 0:0 /var/home/eric/.mnt/10T/Documents 2>/dev/null || true
+    # NOTE: removed 'podman unshare chown -R 0:0' — on fortress the tree is eric-owned
+    # with Nextcloud ACLs; the old bee-era chown would re-break ownership.
 
     clear_stale_bisync_lock "$HOME/.cache/rclone/bisync/var_home_eric_.mnt_10T_Documents..GDrive_.lck"
 

@@ -1,11 +1,5 @@
 [Unit]
-Description=Daily Nextcloud Database and Config Backup
-After=local-target.target
-
+Description=Nextcloud nightly DB+config backup to 10T
 [Service]
 Type=oneshot
-# Systemd user services don't load your full bash profile, so we pass the absolute path to just
-ExecStart=/usr/bin/just -f %h/.justfile backup-nextcloud
-
-[Install]
-WantedBy=default.target
+ExecStart=/bin/bash %h/src/dots/local/bin/nextcloud-backup.sh

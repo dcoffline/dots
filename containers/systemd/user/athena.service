@@ -1,6 +1,5 @@
 [Unit]
-Description=Athena Agent (Hermes in Ubuntu Distrobox)
-After=network-online.target ollama.service
+Description=Athena Agent (Hermes in Fedora Distrobox)
 Wants=network-online.target
 
 [Service]

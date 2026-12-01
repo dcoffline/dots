@@ -62,7 +62,6 @@ just backup-honcho                   # Dumps Honcho PostgreSQL cognitive memory 
 just backup-nextcloud                # Dumps MariaDB, config directory, and Quadlet definitions
 
 # Development & Speech Tools
-just install-openwispr               # Installs OpenWispr speech engine, hotkey daemon, and desktop unit
 just install-agy                     # Installs Google Antigravity CLI
 just clean-apple [target_dir]        # Scans and deletes macOS sidecar files (._*) and .DS_Store
 ```

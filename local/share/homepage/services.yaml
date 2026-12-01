@@ -1,9 +1,9 @@
 - System:
     - Cockpit:
         icon: cockpit-light
-        href: https://cockpit.hemati.com
-        description: Bazzite Dashboard
-        ping: http://192.168.1.18:9090
+        href: https://fortress.hemati.com
+        description: Homelab Dashboard
+        ping: http://192.168.1.10:9090
 - Security:
     - Pi-hole:
         icon: pi-hole

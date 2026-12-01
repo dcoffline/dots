@@ -1,0 +1,7 @@
+[Unit]
+Description=Run gdrive-sync every 6 hours
+[Timer]
+OnCalendar=00/6:05:00 America/Chicago
+Persistent=true
+[Install]
+WantedBy=timers.target

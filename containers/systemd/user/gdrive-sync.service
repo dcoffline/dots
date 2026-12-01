@@ -1,0 +1,6 @@
+[Unit]
+Description=GDrive <-> 10T/Documents bisync (every 6h)
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/src/dots/local/bin/gdrive-sync.sh
+TimeoutStartSec=3600
