@@ -7,8 +7,8 @@ RequiresMountsFor=%h/.mnt/2T
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/just mount
-ExecStop=/usr/bin/just unmount
+ExecStart=/home/linuxbrew/.linuxbrew/bin/just mount
+ExecStop=/home/linuxbrew/.linuxbrew/bin/just unmount
 Restart=on-failure
 RestartSec=5
 
