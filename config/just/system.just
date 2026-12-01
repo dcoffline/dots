@@ -85,6 +85,14 @@ status:
       echo -e "   ${DIM}journalctl -xeu <unit>${RESET} or ${DIM}journalctl --user -xeu <unit>${RESET}\n"
     fi
 
+# Pull the systemd status overview from fortress over ssh and upload it to paste.rs
+status-paste:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out=$(ssh -o BatchMode=yes fortress 'just --justfile ~/.justfile status' 2>&1 | sed 's/\x1b\[[0-9;]*m//g')
+    url=$(printf '%s\n' "$out" | curl -sS --data-binary @- https://paste.c-net.org/)
+    echo "📋 fortress status: $url"
+
 # Initiates the Fortress Maintenance Protocol (Updates, Syncs, Backups; pass --containers/-c to include Quadlets)
 update *args:
     #!/usr/bin/env bash
