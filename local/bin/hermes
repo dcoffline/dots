@@ -10,7 +10,12 @@ export PYTHONPATH="${PYTHONPATH:-/opt/data/google-chat-deps}"
 if [ -z "${CONTAINER_ID}" ]; then
 	if [ "$(hostname 2>/dev/null)" != "fortress" ] || ! command -v distrobox-enter >/dev/null 2>&1; then
 		# Not on fortress (e.g. road rig over Tailscale): hop there and re-enter.
-		exec ssh -t eric@fortress "${HOME}/.local/bin/athena" "$@"
+		remote_cmd="${HOME}/.local/bin/athena"
+		for a in "$@"; do
+			p=\$a
+			remote_cmd="$remote_cmd $p"
+		done
+		exec ssh -t eric@fortress "$remote_cmd"
 	fi
 	exec "/usr/bin/distrobox-enter"  -n athena  --  '/usr/local/bin/hermes'  "$@"
 elif [ -n "${CONTAINER_ID}" ] && [ "${CONTAINER_ID}" != "athena" ]; then
