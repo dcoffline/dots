@@ -7,6 +7,11 @@
 		<key>DYLD_INSERT_LIBRARIES</key>
 		<string>/Users/eric/.local/lib/sunshine_input_fix.dylib</string>
 	</dict>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
 	<key>Label</key>
 	<string>sh.brew.sunshine</string>
 	<key>LimitLoadToSessionType</key>
