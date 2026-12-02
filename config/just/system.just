@@ -91,7 +91,7 @@ snapshot:
     exec bash "$HOME/.config/just/lib/snapshot.sh"
 
 # Snapshot fortress from bee over ssh and upload the dump to paste.c-net.org
-status-paste:
+snapshot-paste:
     #!/usr/bin/env bash
     set -euo pipefail
     out=$(ssh -o BatchMode=yes fortress 'just --justfile ~/.justfile snapshot' 2>&1)
