@@ -1,0 +1,7 @@
+[Unit]
+Description=Sweep new root-level files in ~ user folders into Nextcloud
+ConditionPathIsMountPoint=%h/.mnt/rclone/Nextcloud
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/nextcloud-root-sweep.sh
