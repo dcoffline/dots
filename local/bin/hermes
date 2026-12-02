@@ -1,6 +1,13 @@
 #!/bin/sh
-# distrobox_binary
-# name: athena
+# dell runs its own local hermes install (single agent, pruned skills):
+# prefer ~/.local/bin/hermes.real (the installer entrypoint) when present,
+# fall back to hopping to fortress/Athena.
+if [ "$(hostname 2>/dev/null)" = "dell" ]; then
+	if [ -x "${HOME}/.local/bin/hermes.real" ]; then
+		exec "${HOME}/.local/bin/hermes.real" "$@"
+	fi
+	exec ssh -t eric@fortress -- "\${HOME}/.local/bin/athena" "$@"
+fi
 export HERMES_HOME=/opt/data
 export HERMES_WRITE_SAFE_ROOT=/opt/data:/var/home/eric/.local/share/hermes:/var/home/eric/src/dots:/var/home/eric/src/projects:/var/home/eric/src/hermes-vault:/var/home/eric/.mnt/10T/Documents/Notes/Hemati
 export HERMES_WEB_DIST=/opt/hermes/hermes_cli/web_dist
