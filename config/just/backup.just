@@ -94,7 +94,7 @@ backup-immich target_dir="":
 # HONCHO: state now ships nightly via fortress-snapshot.timer (volumes + data dir → bee 1P).
 # This recipe remains a manual on-demand pg_dump (transactionally consistent, unlike raw volume copy).
 [no-cd]
-backup-honcho target_dir="":
+backup-honcho-manual target_dir="":
     #!/usr/bin/env bash
     set -euo pipefail
     source "$HOME/.config/just/lib/common.sh"
@@ -136,7 +136,24 @@ backup-honcho target_dir="":
 
     echo "✅ Honcho backup complete: $BACKUP_DIR"
 
+# HONCHO DB now runs as honcho-backup.timer (01:30 CT) + honcho config in local-state-backup (04:00).
+[no-cd]
+backup-honcho:
+    systemctl --user start honcho-backup.service && journalctl --user -u honcho-backup -n 3 --no-pager
+
+# SHLINK DB: shlink-backup.timer (01:45 CT).
+[no-cd]
+backup-shlink:
+    systemctl --user start shlink-backup.service && journalctl --user -u shlink-backup -n 3 --no-pager
+
+# LOCAL bind-mount service state (paperless, actualbudget, homebox, jellyfin, etc.):
+# local-state-backup.timer (04:00 CT). Coverage list inside local-state-backup.sh.
+[no-cd]
+backup-local-state:
+    systemctl --user start local-state-backup.service && journalctl --user -u local-state-backup -n 3 --no-pager
+
 # Backs up per-service container data not covered by other recipes (keeps 7; skips Kiwix)
+# DEPRECATED 2026-12-02 — replaced by per-service timers + local-state-backup.
 [no-cd]
 backup-apps target_dir="":
     #!/usr/bin/env bash

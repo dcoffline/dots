@@ -34,12 +34,9 @@ done
 # core state files (state.db is sqlite; copy via consistent-ish snapshot)
 $RS "$H/state.db" "$BEE:$DEST/hermes-state/" >/dev/null
 
-# 2b. Honcho config/data. NOTE: db/ and redis/ are subuid-owned (uid 590822) and
-# unreadable as eric — the DB ships via a transactionally-consistent pg_dump
-# instead of a raw volume copy (raw rsync of db/ used to kill the whole run
-# with exit 23, skipping vault/vaultwarden/volumes/dots below).
-$RS --exclude=db --exclude=redis /var/home/eric/.local/share/honcho/ "$BEE:$DEST/honcho/" >/dev/null
-podman exec honcho-db pg_dump -U postgres -d honcho | gzip | $SSH "$BEE" "cat > $DEST/honcho/honcho_db.sql.gz"
+# 2b. REMOVED 2026-12-02: honcho moved to its own per-service timer
+# (honcho-backup.timer, pg_dump -> 10T/Backups/honcho-db) and podman volumes to
+# local-state-backup.timer / per-service DB dumps. Snapshot is state-only now.
 
 # 3. Obsidian vault (crown jewels, includes keys.md)
 $RS /var/home/eric/.mnt/10T/Documents/Notes/Hemati/ "$BEE:$DEST/vault/" >/dev/null
@@ -47,9 +44,9 @@ $RS /var/home/eric/.mnt/10T/Documents/Notes/Hemati/ "$BEE:$DEST/vault/" >/dev/nu
 # 4. Vaultwarden data (passwords)
 $RS /var/home/eric/.local/share/vaultwarden/ "$BEE:$DEST/vaultwarden/" >/dev/null
 
-# 5. Podman volumes — podman unshare tar-pipe reads subuid-owned files (no sudo needed)
-$SSH "$BEE" "rm -rf $DEST/podman-volumes && mkdir -p $DEST/podman-volumes"
-podman unshare tar -C /var/home/eric/.local/share/containers/storage/volumes -cf - . | $SSH "$BEE" "tar -xf - -C $DEST/podman-volumes"
+# 5. REMOVED 2026-12-02: podman-volumes mega-tar replaced by per-service DB
+# dumps (immich/nextcloud/honcho/shlink timers) + local-state-backup.timer for
+# bind-mount state. Regenerate from units, not from a nightly full-volume tar.
 
 # 6. dots repo (stowed configs + user systemd units + this script)
 $RS /var/home/eric/src/dots/ "$BEE:$DEST/dots/" >/dev/null

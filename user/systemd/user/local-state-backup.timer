@@ -1,0 +1,7 @@
+[Unit]
+Description=Local service state backup (04:00 CT, after all DB dumps)
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=true
+[Install]
+WantedBy=timers.target
