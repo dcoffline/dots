@@ -135,6 +135,7 @@ alias lzd='lazydocker'
 alias cid="echo $CONTAINER_ID"
 alias rlog="tail /tmp/rclone-mount.log"
 alias macboot='sudo fdesetup authrestart'
+alias macshine-restart='launchctl kickstart -k gui/501/sh.brew.sunshine'
 
 # File Management
 alias cat=bat
