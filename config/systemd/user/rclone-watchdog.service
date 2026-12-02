@@ -5,4 +5,5 @@ RequiresMountsFor=%h/.mnt/2T
 
 [Service]
 Type=oneshot
-ExecStart=/home/linuxbrew/.linuxbrew/bin/just --justfile %h/.justfile check-mounts
+Environment="PATH=%h/.local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/usr/bin/env just --justfile %h/.justfile check-mounts

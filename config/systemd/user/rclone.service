@@ -7,8 +7,9 @@ RequiresMountsFor=%h/.mnt/2T
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/home/linuxbrew/.linuxbrew/bin/just mount
-ExecStop=/home/linuxbrew/.linuxbrew/bin/just unmount
+Environment="PATH=%h/.local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/usr/bin/env just mount
+ExecStop=/usr/bin/env just unmount
 Restart=on-failure
 RestartSec=5
 
