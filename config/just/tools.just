@@ -11,3 +11,7 @@ install-omarchy-cli *args:
 install-agy:
     curl -fsSL https://antigravity.google/cli/install.sh | bash
 
+# Tailscale exit node switcher: `just ts-exit` (status), `just ts-exit fortress`, `just ts-exit off`
+ts-exit *args:
+    ~/.local/bin/ts-exit-menu {{args}}
+
