@@ -1,6 +1,6 @@
 # 🛡️ The Fortress — Dotfiles & Homelab Stack
 
-A modular Bash environment, GNU Stow symlink management, and Podman Quadlet homelab definitions. Targets **macOS**, **immutable Linux** (Bazzite, Silverblue; Linuxbrew-based), and **mutable Linux** (Fedora, Debian/Ubuntu, Arch).
+A modular Bash environment, GNU Stow symlink management, and Podman Quadlet homelab definitions. Targets **macOS**, **immutable Linux** (Bazzite, Silverblue; Linuxbrew-based), and **mutable Linux** (Fedora, Debian/Ubuntu, Arch — including Omarchy).
 
 ---
 
