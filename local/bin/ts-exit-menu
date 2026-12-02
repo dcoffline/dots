@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# ts-exit-menu — Tailscale exit node switcher.
+# Used by the omarchy-menu "Exit Node" rows and as a plain terminal tool.
+#
+# Usage:
+#   ts-exit-menu set <hostname|off>   switch exit node (hostname may omit .ts.net suffix)
+#   ts-exit-menu is <hostname|off>    exit 0 if that node is currently selected
+#   ts-exit-menu status               print currently selected exit node (or "none")
+#   ts-exit-menu list                 list available exit nodes
+set -euo pipefail
+
+TS=$(command -v tailscale) || { echo "tailscale not found" >&2; exit 1; }
+
+# Strip search-domain suffix for display: fortress.persian-typhon.ts.net -> fortress
+short() { echo "${1%%.*}"; }
+
+current() {
+    # HOSTNAME column of the row marked "selected" in `tailscale exit-node list`
+    $TS exit-node list 2>/dev/null | awk '$NF == "selected" {print $2}' | head -n1
+}
+
+is() {
+    local want=$1 cur
+    cur=$(current)
+    if [ "$want" = off ]; then
+        [ -z "$cur" ]
+    else
+        [ "$(short "${cur:-}")" = "$want" ]
+    fi
+}
+
+setnode() {
+    local want=$1
+    if [ "$want" = off ]; then
+        $TS set --exit-node=
+        echo "exit node: none (direct)"
+        return
+    fi
+    # Resolve short name to a host advertised as an exit node
+    local ip
+    ip=$($TS exit-node list 2>/dev/null | awk -v w="$want" 'index($2, w".") == 1 {print $1; exit}')
+    if [ -z "$ip" ]; then
+        echo "no exit node matching '$want' (run: ts-exit-menu list)" >&2
+        exit 1
+    fi
+    $TS set --exit-node="$ip"
+    echo "exit node: $want ($(current))"
+}
+
+case "${1:-status}" in
+    set)    setnode "${2:?usage: ts-exit-menu set <hostname|off>}" ;;
+    is)     is "${2:?usage: ts-exit-menu is <hostname|off>}" ;;
+    status) cur=$(current); echo "$([ -n "$cur" ] && short "$cur" || echo none)" ;;
+    list)   $TS exit-node list 2>/dev/null | grep -E '^ 100\.' | awk '{printf "%-16s %s  [%s]\n", $1, $2, $NF}' ;;
+    *)      echo "usage: ts-exit-menu {set <hostname|off>|is <hostname|off>|status|list}" >&2; exit 2 ;;
+esac
