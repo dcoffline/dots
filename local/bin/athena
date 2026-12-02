@@ -1,3 +1,9 @@
 #!/bin/sh
+# dell (and any host without the local Athena stack): hop to fortress,
+# where Athena runs in the athena distrobox. Literal ${HOME} expands in
+# the REMOTE shell; args pass as separate ssh argv words.
+if [ "$(hostname 2>/dev/null)" = "dell" ]; then
+	exec ssh -t eric@fortress -- "\${HOME}/.local/bin/athena" "$@"
+fi
 export HERMES_HOME=/opt/data
 exec "${HOME}/.local/bin/hermes" "$@"
