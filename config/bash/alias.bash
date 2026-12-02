@@ -127,6 +127,7 @@ alias yey=paru
 alias bb=busybox
 alias j=jotta-cli
 alias ff=fastfetch
+alias lg=lazygit
 alias ios=blueferry-tui
 alias gsettings='/usr/bin/gsettings'
 alias openports='ss -tulanp'
