@@ -19,6 +19,12 @@ cd "$HOME/src/dots"
 stow -R -t "$HOME/.local" local
 echo "hermes-fix: dots local/ restowed"
 
+# Dell runs no resident gateway (8GB laptop): the updater re-enables/restarts
+# it as a side effect, so stop it every time.
+systemctl --user disable --now hermes-gateway >/dev/null 2>&1
+systemctl --user stop hermes-gateway >/dev/null 2>&1
+echo "hermes-fix: gateway stopped/disabled (dell stays light)"
+
 # smoke test: local agent must answer (not hop)
 "$BIN/hermes" -z 'reply with the single word: local' >/dev/null 2>&1 \
 	&& echo "hermes-fix: local hermes OK" \
