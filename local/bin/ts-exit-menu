@@ -52,5 +52,13 @@ case "${1:-status}" in
     is)     is "${2:?usage: ts-exit-menu is <hostname|off>}" ;;
     status) cur=$(current); echo "$([ -n "$cur" ] && short "$cur" || echo none)" ;;
     list)   $TS exit-node list 2>/dev/null | grep -E '^ 100\.' | awk '{printf "%-16s %s  [%s]\n", $1, $2, $NF}' ;;
-    *)      echo "usage: ts-exit-menu {set <hostname|off>|is <hostname|off>|status|list}" >&2; exit 2 ;;
+    off)    setnode off ;;
+    *)      # bare hostname shorthand: only valid if it matches a known exit node
+        want=$1
+        if $TS exit-node list 2>/dev/null | awk -v w="$want." 'index($2, w) == 1 {found=1} END{exit !found}'; then
+            setnode "$want"
+        else
+            echo "usage: ts-exit-menu {set <hostname|off>|is <hostname|off>|status|list}" >&2
+            exit 2
+        fi ;;
 esac
