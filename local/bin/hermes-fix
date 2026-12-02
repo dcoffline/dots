@@ -19,15 +19,18 @@ cd "$HOME/src/dots"
 stow -R -t "$HOME/.local" local
 echo "hermes-fix: dots local/ restowed"
 
-# Dell runs no resident gateway (8GB laptop). The updater recreates the unit
-# file and re-enables/starts the service on every update, so enforce fully:
-# stop, remove the real unit file, mask (systemd refuses to mask over an
-# existing real unit file).
+# Dell runs no resident gateway (8GB laptop): gateway was uninstalled with
+# `hermes gateway uninstall` (the supported verb) — the updater only restarts
+# a gateway whose unit already exists, so with the unit gone it stays gone.
+# Belt-and-braces: if a future updater ever regenerates the unit file, remove
+# and mask it again (systemd refuses to mask over a real unit file).
 systemctl --user stop hermes-gateway >/dev/null 2>&1
-rm -f "$HOME/.config/systemd/user/hermes-gateway.service"
-systemctl --user daemon-reload
-systemctl --user mask hermes-gateway >/dev/null 2>&1
-echo "hermes-fix: gateway masked (dell stays light)"
+if [ -f "$HOME/.config/systemd/user/hermes-gateway.service" ]; then
+    rm -f "$HOME/.config/systemd/user/hermes-gateway.service"
+    systemctl --user daemon-reload
+    systemctl --user mask hermes-gateway >/dev/null 2>&1
+fi
+echo "hermes-fix: gateway state: $(systemctl --user is-enabled hermes-gateway 2>&1)"
 
 # smoke test: local agent must answer (not hop)
 "$BIN/hermes" -z 'reply with the single word: local' >/dev/null 2>&1 \
