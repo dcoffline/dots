@@ -1,0 +1,25 @@
+#!/bin/sh
+# Run after any `hermes` install/update on dell: the installer writes a real
+# file over ~/.local/bin/hermes, breaking the dots stow symlink. This restores
+# the fleet wrapper and keeps the installer's launcher as hermes.real.
+set -e
+BIN="$HOME/.local/bin"
+
+if [ ! -f "$BIN/hermes.real" ] && [ -f "$BIN/hermes" ] && [ ! -L "$BIN/hermes" ]; then
+	mv "$BIN/hermes" "$BIN/hermes.real"
+	echo "hermes-fix: kept installer launcher as hermes.real"
+fi
+
+if [ ! -x "$BIN/hermes.real" ]; then
+	echo "hermes-fix: no hermes.real — run the hermes installer first." >&2
+	exit 1
+fi
+
+cd "$HOME/src/dots"
+stow -R -t "$HOME/.local" local
+echo "hermes-fix: dots local/ restowed"
+
+# smoke test: local agent must answer (not hop)
+"$BIN/hermes" -z 'reply with the single word: local' >/dev/null 2>&1 \
+	&& echo "hermes-fix: local hermes OK" \
+	|| echo "hermes-fix: WARNING — local hermes did not respond (check API key in ~/.hermes/.env)"
