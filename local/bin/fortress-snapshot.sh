@@ -34,8 +34,12 @@ done
 # core state files (state.db is sqlite; copy via consistent-ish snapshot)
 $RS "$H/state.db" "$BEE:$DEST/hermes-state/" >/dev/null
 
-# 2b. Honcho config/data (DB volume already covered in podman-volumes)
-$RS /var/home/eric/.local/share/honcho/ "$BEE:$DEST/honcho/" >/dev/null
+# 2b. Honcho config/data. NOTE: db/ and redis/ are subuid-owned (uid 590822) and
+# unreadable as eric — the DB ships via a transactionally-consistent pg_dump
+# instead of a raw volume copy (raw rsync of db/ used to kill the whole run
+# with exit 23, skipping vault/vaultwarden/volumes/dots below).
+$RS --exclude=db --exclude=redis /var/home/eric/.local/share/honcho/ "$BEE:$DEST/honcho/" >/dev/null
+podman exec honcho-db pg_dump -U postgres -d honcho | gzip | $SSH "$BEE" "cat > $DEST/honcho/honcho_db.sql.gz"
 
 # 3. Obsidian vault (crown jewels, includes keys.md)
 $RS /var/home/eric/.mnt/10T/Documents/Notes/Hemati/ "$BEE:$DEST/vault/" >/dev/null

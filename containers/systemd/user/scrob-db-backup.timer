@@ -1,0 +1,7 @@
+[Unit]
+Description=Scrob Postgres nightly backup (03:00 CT, before fortress-snapshot)
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+[Install]
+WantedBy=timers.target
