@@ -5,4 +5,5 @@
 -- stolen from omarchy defaults (2026-12-01)
 vim.opt.relativenumber = false
 vim.g.autoformat = false
+vim.rocks.enabled = false
 require("config.remote_clipboard").setup()
