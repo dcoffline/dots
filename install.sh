@@ -210,7 +210,9 @@ backup_package "home" "$HOME"
 backup_package "local" "$HOME/.local"
 backup_package "config" "$HOME/.config"
 if [ "$INCLUDE_CONTAINERS" -eq 1 ] || [ "$INCLUDE_OLLAMA" -eq 1 ]; then
-  backup_package "containers" "$HOME/.config/containers"
+  backup_package "containers" "$HOME/.config"
+  backup_package "user" "$HOME/.config"
+  backup_package "share" "$HOME/.local/share"
 fi
 if [ "${IS_MAC:-0}" -eq 1 ]; then
   backup_package "Library" "$HOME/Library"
@@ -241,7 +243,7 @@ stow -d "$SCRIPT_DIR" "${local_stow_ignores[@]}" -R -t "$HOME/.local" local
 # SELinux: container-mounted .env files must be container_file_t (fresh checkouts
 # get user_home_t, which blocks container reads even with :Z on the mount)
 if command -v chcon >/dev/null 2>&1; then
-  find "$SCRIPT_DIR/local/share" -name '.env' -exec chcon system_u:object_r:container_file_t:s0 {} \; 2>/dev/null
+  find "$SCRIPT_DIR/share" -name '.env' -exec chcon system_u:object_r:container_file_t:s0 {} \; 2>/dev/null
 fi
 
 # Apply config package
@@ -253,6 +255,14 @@ stow -d "$SCRIPT_DIR" --ignore='.DS_Store' --ignore='^\._' -R -t "$HOME/.config"
 #   --ollama          bee: ONLY the ollama quadlet
 STOW_FLAGS=(--ignore='.DS_Store' --ignore='^\._')
 CT_SYSTEMD="$HOME/.config/containers/systemd"
+# Single-owner package mapping (verified sandbox 2026-12-03): stow 2.3.1's restow
+# path probes sibling dirs named like a target basename and hard-errors on
+# missing matches, so package dir names must not collide with target basenames
+# (a package named "share" broke restows of `local`, sandbox 2026-12-03).
+#   containers -> ~/.config/containers (quadlets)
+#   user       -> ~/.config/systemd/user (fortress units; package mirrors systemd/user
+#              target-relative path so stow's cross-package probe resolves)
+#   envs       -> ~/.local/share (envs + homepage, --containers-gated)
 if [ "$INCLUDE_CONTAINERS" -eq 1 ] && [ "$INCLUDE_OLLAMA" -eq 1 ]; then
   echo "Error: --containers and --ollama are mutually exclusive." >&2
   exit 1
@@ -264,17 +274,18 @@ if [ "$INCLUDE_CONTAINERS" -eq 1 ]; then
   # (this stow build has no --no-folding; an empty target tree-folds into one
   # symlink and locks out any other package targeting the same dir).
   touch "$CT_SYSTEMD/.keep"
-  # Package nests its payloads (containers/, systemd/user/) so ONE stow of the
-  # package with -t ~/.config lays both ~/.config/containers and
-  # ~/.config/systemd/user — non-fortress hosts (bare/--ollama) get neither.
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME/.config" containers
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME/.config/containers" containers
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME/.config" user
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME/.local/share" share
   rm -f "$CT_SYSTEMD/.keep"
   # fortress never runs ollama — remove it if a previous --ollama stow left it
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$CT_SYSTEMD" ollama 2>/dev/null || true
 elif [ "$INCLUDE_OLLAMA" -eq 1 ]; then
   echo "[ 🦙 Stowing ollama quadlet only (--ollama)... ]"
   # bee runs nothing else — remove any fortress-set symlinks from a previous run
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" containers 2>/dev/null || true
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config/containers" containers 2>/dev/null || true
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user 2>/dev/null || true
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.local/share" share 2>/dev/null || true
   mkdir -p "$CT_SYSTEMD"
   touch "$CT_SYSTEMD/.keep"
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$CT_SYSTEMD" ollama
@@ -282,9 +293,11 @@ elif [ "$INCLUDE_OLLAMA" -eq 1 ]; then
 else
   echo "[ ⏭️  Skipping container symlinks (pass --containers or --ollama)... ]"
   # Remove any previously stowed container symlinks pointing into this repo
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" containers 2>/dev/null || true
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config/containers" containers 2>/dev/null || true
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user 2>/dev/null || true
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.local/share" share 2>/dev/null || true
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$CT_SYSTEMD" ollama 2>/dev/null || true
-  rmdir "$HOME/.config/containers/systemd" "$HOME/.config/containers" 2>/dev/null || true
+  rmdir "$HOME/.config/containers/systemd" "$HOME/.config/containers/archive" 2>/dev/null || true
   if is_link_to_dots "$HOME/.config/containers"; then
     rm -rf "$HOME/.config/containers"
   fi

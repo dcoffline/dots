@@ -60,8 +60,10 @@ while IFS= read -r path; do
     config)     base="$HOME/.config" ;;
     local)      base="$HOME/.local" ;;
     Library)    base="$HOME/Library" ;;
-    containers/containers) base="$HOME/.config" ;;
-    containers/systemd)   base="$HOME/.config" ;;
+    containers)
+      # Quadlets/env tree is $HOME-relative (containers/.config/..., containers/.local/...);
+      # the fortress user units kept their legacy containers/systemd/user path -> ~/.config/systemd/user
+      if [[ "$rest" == systemd/* ]]; then base="$HOME/.config"; else base="$HOME"; fi ;;
     *) continue ;;
   esac
   # Exemptions: home/.secrets is the git-crypt reinstall backup (the live
@@ -74,17 +76,6 @@ while IFS= read -r path; do
     Library/*) [ "$is_mac" = "Darwin" ] || continue ;;
     containers/*) [ "$check_containers" -eq 1 ] || continue ;;
     config/environment.d/.antigravitycli/*) continue ;;
-    local/share/aiostreams/*|\
-    local/share/collabora/*|\
-    local/share/freellmapi/*|\
-    local/share/immich/*|\
-    local/share/mediaflow/*|\
-    local/share/nextcloud/*|\
-    local/share/nextcloud-notify-push/*|\
-    local/share/open-seo/*|\
-    local/share/pka-web/*|\
-    local/share/searxng/*|\
-    local/share/zcc-webhook/*) continue ;;
   esac
   t="$base/$rest"
   checked=$((checked+1))

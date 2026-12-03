@@ -3,7 +3,7 @@
 *.db
 *.sqlite
 *._*
-local/share/homepage/log/
+share/homepage/log/
 dotfiles.key
 *.log
 # --- hardened secret hygiene (2026-09-06) ---
@@ -41,11 +41,12 @@ config/rclone/rclone.conf
 local/bin/uv
 # secret-incident untracks (2026-10-13)
 config/dconf-backups/stremio-addons-backup-2026-05-19.json
-local/share/homepage/logs/homepage.log
+share/homepage/logs/homepage.log
 
 # per-service env files ARE tracked (git-crypt) - negate the blanket .env rule
 # (2026-10-15: .gitignore .env silently excluded every Phase-1 per-service env)
-!local/share/**/*.env
+!share/**/*.env
+!share/**/*.env
 __pycache__/
 
 # Sunshine runtime logs and credentials
