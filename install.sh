@@ -178,6 +178,32 @@ backup_item_recursive() {
   fi
 }
 
+# Stow the share package (per-service .env files). Dirs in the repo whose only
+# content is dotfiles (.env) are pre-created as REAL dirs under ~/.local/share so
+# stow lays the .env link INSIDE the container's support dir instead of tree-
+# folding the whole dir into a symlink (folds break containers that mount
+# subpaths like immich/db — fortress, 2026-12-03). Dirs with full tracked
+# content (e.g. homepage) keep stow's natural fold/descend behavior.
+stow_share_envs() {
+  local ignores=()
+  [ -d "$SCRIPT_DIR/share" ] || return 0
+  for d in "$SCRIPT_DIR/share"/*; do
+    [ -d "$d" ] || continue
+    # non-dotfile content present -> full content dir, let stow handle it
+    [ -n "$(ls -A "$d" 2>/dev/null | grep -v '^\.' || true)" ] && continue
+    name="$(basename "$d")"
+    target="$HOME/.local/share/$name"
+    if [ ! -e "$target" ] && [ ! -L "$target" ]; then
+      mkdir -p "$target"
+    elif [ -L "$target" ] && ! readlink "$target" | grep -q "dots"; then
+      # external-storage dir (e.g. immich/nextcloud/paperless on 2T) — the .env
+      # inside is managed by hand; exclude from stow like the old local pass did
+      ignores+=("--ignore=^${name}\$" "--ignore=^${name}/")
+    fi
+  done
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" "${ignores[@]}" -R -t "$HOME/.local/share" share
+}
+
 # Backup existing files and directories for a stow package
 backup_package() {
   local pkg_name="$1"
@@ -276,7 +302,7 @@ if [ "$INCLUDE_CONTAINERS" -eq 1 ]; then
   touch "$CT_SYSTEMD/.keep"
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME/.config/containers" containers
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME/.config" user
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME/.local/share" share
+  stow_share_envs
   rm -f "$CT_SYSTEMD/.keep"
   # fortress never runs ollama — remove it if a previous --ollama stow left it
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$CT_SYSTEMD" ollama 2>/dev/null || true
@@ -299,8 +325,9 @@ else
   # Remove any previously stowed container symlinks pointing into this repo
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config/containers" containers 2>/dev/null || true
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user 2>/dev/null || true
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.local/share" share 2>/dev/null || true
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$CT_SYSTEMD" ollama 2>/dev/null || true
+  # bare mode still stows the per-service .env files (old local-package behavior)
+  stow_share_envs
   rmdir "$HOME/.config/containers/systemd" "$HOME/.config/containers/archive" 2>/dev/null || true
   if is_link_to_dots "$HOME/.config/containers"; then
     rm -rf "$HOME/.config/containers"
