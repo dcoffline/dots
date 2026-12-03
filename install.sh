@@ -287,6 +287,10 @@ elif [ "$INCLUDE_OLLAMA" -eq 1 ]; then
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user 2>/dev/null || true
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.local/share" share 2>/dev/null || true
   mkdir -p "$CT_SYSTEMD"
+  # If a previous install copied quadlets in as regular files (bee pre-2026-12-03),
+  # stow would abort on them — back them up first (backup_item_recursive is a no-op
+  # when targets are already dots links).
+  backup_item_recursive "$SCRIPT_DIR/ollama" "$CT_SYSTEMD"
   touch "$CT_SYSTEMD/.keep"
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$CT_SYSTEMD" ollama
   rm -f "$CT_SYSTEMD/.keep"
