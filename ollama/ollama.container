@@ -30,6 +30,11 @@ Environment=HSA_OVERRIDE_GFX_VERSION=11.0.0
 Environment=OLLAMA_IGPU_ENABLE=1
 Environment=OLLAMA_NUM_CTX=4096
 Environment=OLLAMA_ORIGINS=*
+# Residency policy (2026-12-04): small models (gemma+nomic) stay warm; big models
+# evict via LRU after 10m idle. MAX_LOADED_MODELS=2 keeps RAM ~7GB idle, leaving
+# headroom for one big model at a time.
+Environment=OLLAMA_MAX_LOADED_MODELS=2
+Environment=OLLAMA_KEEP_ALIVE=10m
 
 #Label=homepage.name=Ollama
 #Label=homepage.group=AI
