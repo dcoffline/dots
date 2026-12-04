@@ -24,7 +24,7 @@
         ping: https://gev.hemati.com
 - AI:
     - Hermes:
-        icon: hermes 
+        icon: hermes
         href: https://athena.hemati.com/chat
         description: AI Harness for Athena
         server: podman
