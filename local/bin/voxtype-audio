@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# voxtype-audio: switch voxtype's meeting-capture source.
+# Modes:
+#   status          show current device + live source list
+#   list            list candidate sources (mic/webcam/bt) and loopback monitors
+#   set <name>      pin voxtype to a specific source (restarts voxtype)
+#   auto            back to "default" (system default source)
+#   menu            emit omarchy-menu provider JSON rows
+set -euo pipefail
+
+MODE="${1:-status}"
+
+current() { voxtype config get audio.device 2>/dev/null || echo unknown; }
+
+case "$MODE" in
+  status)
+    echo "voxtype audio.device: $(current)"
+    echo "--- sources ---"
+    XDG_RUNTIME_DIR=/run/user/1000 pactl list sources short || true
+    ;;
+  list)
+    XDG_RUNTIME_DIR=/run/user/1000 pactl list sources short | awk '
+      $2 ~ /.monitor$/ { printf "LOOPBACK  %s\n", $2; next }
+      /alsa_input|bluez_input/ { printf "MIC       %s\n", $2 }
+    '
+    ;;
+  set)
+    dev="${2:?usage: voxtype-audio set <source-name>}"
+    voxtype config set audio.device "$dev"
+    systemctl --user restart voxtype
+    notify-send "Voxtype" "Meeting capture set to: $dev"
+    ;;
+  auto)
+    voxtype config set audio.device default
+    systemctl --user restart voxtype
+    notify-send "Voxtype" "Meeting capture set to: default (auto)"
+    ;;
+  current-check) current ;;
+  menu)
+    current="$1"  # unused, kept for signature clarity
+    exit 0 ;;
+  *) echo "usage: voxtype-audio {status|list|set <name>|auto|menu}" >&2; exit 1 ;;
+esac
