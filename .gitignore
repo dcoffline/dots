@@ -16,6 +16,7 @@ dotfiles.key
 *.pfx
 id_rsa*
 id_ed25519*
+!home/.ssh/id_ed25519*
 *.jks
 credentials
 credentials.json
