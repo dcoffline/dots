@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Toggle voxtype meeting mode: start if idle, stop if in progress.
+set -euo pipefail
+status=$(voxtype meeting status 2>/dev/null || true)
+if echo "$status" | grep -qi "in progress"; then
+  voxtype meeting stop
+  notify-send "Voxtype" "Meeting stopped — summarizing"
+else
+  voxtype meeting start
+  notify-send "Voxtype" "Meeting recording started"
+fi
