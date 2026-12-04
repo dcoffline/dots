@@ -251,6 +251,13 @@ echo "[ Applying dotfiles with Stow... ]"
 mkdir -p "$HOME/.config/systemd/user" "$HOME/.local/bin" "$HOME/.local/lib" "$HOME/.local/share" "$HOME/.config/rclone"
 stow -d "$SCRIPT_DIR" --ignore='.DS_Store' --ignore='^\._' -R -t "$HOME" home
 
+# SSH keys: git tracks only the exec bit, so fresh checkouts/pulls land private
+# keys at 644 and ssh refuses to load them ("UNPROTECTED PRIVATE KEY FILE", or a
+# silent no-auth denial). Enforce 600 after every stow. (2026-12-04 fleet ~/.ssh)
+if [ -f "$SCRIPT_DIR/home/.ssh/id_ed25519" ]; then
+  chmod 600 "$SCRIPT_DIR/home/.ssh/id_ed25519" "$SCRIPT_DIR/home/.ssh/authorized_keys"
+fi
+
 # Collect any local/share directories that are symlinked to external storage (e.g. 2T SSD)
 # so Stow does not attempt to clobber the external directory links with repository symlinks
 local_stow_ignores=("--ignore=.DS_Store" "--ignore=^\._")
