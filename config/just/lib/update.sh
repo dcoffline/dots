@@ -15,11 +15,23 @@ set -e
 SHELLINI="config/dconf-backups/gnome-shell.ini"
 DOTS="$(resolve_dots_dir)"
 
-# By default, containers are only included if explicitly requested via --containers
-# or if we are on the primary container host 'bee'
+# By default, containers are only included if explicitly requested via
+# --containers, or auto-detected from live stow state (any link under
+# ~/.config/containers resolving into $DOTS/containers == --containers mode).
+# Do NOT key this off hostname: bee migrated to install.sh --ollama (2026-12-03)
+# and its containers/ links now resolve into $DOTS/ollama — hard-coding
+# hostname=bee re-stowed the full containers package over ollama-owned links,
+# tripping stow's cross-package probe (dots/ollama/systemd missing, exit 2)
+# and force-including containers/* in check_links (80 MISSING + 2 false
+# BROKEN, blocking the pre-push gate, 2026-12-04).
 INCLUDE_CONTAINERS=0
-if [ "$(hostname)" = "bee" ]; then
-  INCLUDE_CONTAINERS=1
+if [ -d "$HOME/.config/containers" ]; then
+  while IFS= read -r _link; do
+    _rt="$(readlink -f "$_link" 2>/dev/null || true)"
+    case "$_rt" in
+      "$DOTS/containers"/*) INCLUDE_CONTAINERS=1; break ;;
+    esac
+  done < <(find "$HOME/.config/containers" -maxdepth 2 -type l 2>/dev/null)
 fi
 for arg in "$@"; do
   case "$arg" in

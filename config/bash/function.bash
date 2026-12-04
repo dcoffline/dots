@@ -335,7 +335,12 @@ update() {
   case "$target" in
     all)
       echo "🛡️  [1/2] Updating Host (Brew, Flatpaks, ujust, dotfiles)..."
-      just update "${just_args[@]}"
+      # Propagate failure: 2026-12-04 the maintenance leg died (stow exit 2)
+      # but the success banner still printed, hiding the outage.
+      if ! just update "${just_args[@]}"; then
+        echo -e "\n❌ Host update FAILED — see output above."
+        return 1
+      fi
 
       if command -v distrobox >/dev/null 2>&1 && distrobox list --no-color 2>/dev/null | awk -F '|' 'NR>1 {gsub(/[ \t]+/, "", $2); if (length($2) > 0) count++} END {exit (count > 0 ? 0 : 1)}'; then
         echo -e "\n📦 [2/2] Updating all Distroboxes..."
