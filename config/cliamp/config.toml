@@ -1,0 +1,31 @@
+theme = ""
+provider = "ytmusic"
+initial_directory = "~/Music"
+ytdlp_path = ""
+visualizer = "Bars"
+
+[radio]
+country = "US"
+
+[spotify]
+# Uses cliamp's built-in client_id; add your own client_id from
+# developer.spotify.com/dashboard if you ever hit 429 rate limits.
+client_id = "c22fc84e0b744727b41f2ad660d65f2a"
+bitrate = 320
+
+[ytmusic]
+# Chrome here uses GNOME Keyring (--password-store=gnome-libsecret).
+# Requires: sudo pacman -S python-secretstorage
+cookies_from = "chrome+gnomekeyring"
+enabled = true
+
+[downloads]
+directory = ""
+
+[podcast]
+country = "us"
+
+[jellyfin]
+url = "https://jellyfin.hemati.com"
+user = "eric"
+password = "100204180"
