@@ -1,0 +1,68 @@
+#!/bin/bash
+# Run Omarchy's packaged agent usage collectors plus any user-space collectors
+# in ~/.local/bin/omarchy-agent-usage-* without putting custom scripts in
+# /usr/share/omarchy/bin/.
+
+set -u
+
+USAGE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/agents/usage"
+mkdir -p "$USAGE_DIR"
+
+user_agents=()
+for collector in "$HOME/.local/bin"/omarchy-agent-usage-*; do
+  [[ -x $collector && -f $collector ]] || continue
+  agent="${collector##*/omarchy-agent-usage-}"
+  [[ $agent == update* ]] && continue
+  user_agents+=("$agent")
+done
+
+except_args=()
+for agent in "${user_agents[@]}"; do
+  except_args+=(--except "$agent")
+done
+
+omarchy-agent-usage-update "${except_args[@]}" "$@"
+status=$?
+
+flags=()
+only=()
+declare -A excluded
+
+while (( $# > 0 )); do
+  case "$1" in
+  --force | --limits-only) flags+=("$1") ;;
+  --except)
+    if [[ -n ${2:-} ]]; then
+      excluded[$2]=1
+      shift
+    fi
+    ;;
+  *) only+=("$1") ;;
+  esac
+  shift
+done
+
+wanted() {
+  local agent="$1"
+  [[ -n ${excluded[$agent]:-} ]] && return 1
+  (( ${#only[@]} == 0 )) && return 0
+  local candidate
+  for candidate in "${only[@]}"; do
+    [[ $candidate == "$agent" ]] && return 0
+  done
+  return 1
+}
+
+for collector in "$HOME/.local/bin"/omarchy-agent-usage-*; do
+  [[ -x $collector && -f $collector ]] || continue
+  agent="${collector##*/omarchy-agent-usage-}"
+  [[ $agent == update* ]] && continue
+  wanted "$agent" || continue
+  if record=$("$collector" "${flags[@]}" 2>/dev/null) && [[ -n $record ]] && jq -e . >/dev/null 2>&1 <<<"$record"; then
+    tmp=$(mktemp "$USAGE_DIR/.$agent.XXXXXX")
+    printf '%s\n' "$record" >"$tmp"
+    mv "$tmp" "$USAGE_DIR/$agent.json"
+  fi
+done
+
+exit $status

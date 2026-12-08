@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+env_file="${ATHENA_ENV_FILE:-$HOME/src/dots/share/hermes/.env}"
+
+if [[ -z ${ATHENA_API_KEY:-} && -r $env_file ]]; then
+  line=$(grep -m1 '^API_SERVER_KEY=' "$env_file" || true)
+  key="${line#API_SERVER_KEY=}"
+  key="${key%$'\r'}"
+  key="${key#\"}"
+  key="${key%\"}"
+  key="${key#\'}"
+  key="${key%\'}"
+  export ATHENA_API_KEY="$key"
+fi
+
+if [[ -z ${ATHENA_API_KEY:-} ]]; then
+  echo "athena-tui: ATHENA_API_KEY is unset and API_SERVER_KEY was not found in $env_file" >&2
+  exit 1
+fi
+
+exec pi \
+  --no-tools \
+  --no-skills \
+  --no-context-files \
+  --no-mcp \
+  --system-prompt "" \
+  --provider athena \
+  --model hermes-agent \
+  "$@"

@@ -8,8 +8,9 @@ Quick reference for everyday commands, aliases, container shortcuts, and system 
 
 | Action | Command | Details |
 | :--- | :--- | :--- |
-| **Install / Bootstrap** | `./install.sh` | Installs Stow, backs up conflicting files to `*.bak`, symlinks dotfiles, and executes `install-pkg.sh`. Flags: `--containers` (also link Quadlets), `--no-apps` (symlinks only) |
-| **Clean Uninstall** | `./uninstall.sh` | Unlinks all Stow packages, removes lingering repo links, restores `*.bak` backups. Packages, GNOME extensions, and dconf are not reverted |
+| **Install / Bootstrap** | `./install.sh` | Installs Stow, backs up conflicting files to `*.bak`, symlinks dotfiles, and installs packages. Flags: `--containers` (fortress Quadlets), `--ollama` (bee Quadlet only), `--omarchy` (Omarchy desktop overrides + Arch/Omarchy CLI tools, skips brew/Flatpak/GNOME), `--no-apps` (symlinks only) |
+| **Omarchy Symlinks Only** | `./install.sh --omarchy --no-apps` | Stows core dotfiles + `omarchy-desktop` (`eric.agents`, `hypr/personal.lua`, `omarchy-agent.desktop`) without installing any packages |
+| **Clean Uninstall** | `./uninstall.sh` | Unlinks all Stow packages (including `containers`, `ollama`, `omarchy-desktop`), removes lingering repo links, restores `*.bak` backups. Packages, GNOME extensions, and dconf are not reverted |
 
 ---
 
@@ -87,6 +88,8 @@ just clean-apple [target_dir]        # Scans and deletes macOS sidecar files (._
 | Alias | Action |
 | :--- | :--- |
 | `athena` | Open interactive chat session with Hermes Agent (`hermes chat`) |
+| `athena-tui` | Open Athena TUI (`pi --provider athena --model hermes-agent`) |
+| `omarchy-agent-user` | Launch default Omarchy coding agent, supporting custom `athena` alongside built-in harnesses |
 | `thena` | Open Hermes chat in headless/raw mode (`hermes chat -z`) |
 | `hermes` | Exec into Hermes CLI environment |
 | `ollama` | Exec into Ollama CLI environment |
@@ -136,6 +139,9 @@ just clean-apple [target_dir]        # Scans and deletes macOS sidecar files (._
 | **Home Package** | `home/` | `~` | Shell entrypoints (`.bashrc`, `.bash_profile`), `.justfile` |
 | **Config Package** | `config/` | `~/.config/` | Shell modules (`bash/`, `just/`), systemd units (`systemd/user/`), app configs |
 | **Containers Package** | `containers/` | `~/.config/containers/` | Podman Quadlets (`systemd/`) and retired ones (`archive/`). Opt-in with `--containers` |
-| **Local Package** | `local/` | `~/.local/` | Custom binaries & scripts (`bin/`), extension assets (`share/`) |
+| **Ollama Package** | `ollama/` | `~/.config/containers/systemd/` | Standalone Ollama + Syncthing Quadlets for `bee`. Opt-in with `--ollama` |
+| **Omarchy Desktop** | `omarchy-desktop/` | `~` | `eric.agents` bar plugin, `hypr/personal.lua`, and `omarchy-agent.desktop`. Opt-in with `--omarchy` |
+| **Local Package** | `local/` | `~/.local/` | Custom binaries & scripts (`bin/`), local libs (`lib/`) |
+| **Share Package** | `share/` | `~/.local/share/` | App data (`homepage/`) and per-service `.env` files (git-crypt) |
 | **macOS Library** | `Library/` | `~/Library/` | macOS LaunchAgents (`LaunchAgents/com.eric.*.plist`) |
-| **Secrets** | Transparent git-crypt | `home/.secrets`, `local/share/**/*.env`, `*.secret` | Sensitive credentials & per-container environment files (encrypted in repo) |
+| **Secrets** | Transparent git-crypt | `home/.secrets`, `share/**/*.env`, `*.secret` | Sensitive credentials & per-container environment files (encrypted in repo) |

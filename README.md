@@ -20,7 +20,8 @@ Each top-level package is stowed into a fixed target. Nothing else in the repo i
 ├── home/        → ~/           .bashrc, .bash_profile, .justfile, .secrets (git-crypt)
 ├── config/      → ~/.config/   bash/, just/ modules, environment.d/, systemd/user/,
 │                               ghostty/, kitty/, nvim/, sunshine/, yazi/, ...
-├── local/       → ~/.local/    bin/ (helper scripts), share/ (app data; *.env is git-crypt)
+├── local/       → ~/.local/    bin/ (helper scripts), lib/
+├── share/       → ~/.local/share/  App data and per-service *.env (git-crypt)
 ├── Library/     → ~/Library/   macOS only: LaunchAgents/
 │
 ├── containers/  → ~/.config/containers/   opt-in with --containers
@@ -28,6 +29,9 @@ Each top-level package is stowed into a fixed target. Nothing else in the repo i
 │   │                           homelab/, immich/, jellyfin/, nextcloud/, shlink/) plus
 │   │                           top-level open-seo, syncthing, vaultwarden
 │   └── archive/                Retired Quadlets kept for rollback (not stowed as active)
+├── ollama/      → ~/.config/containers/systemd/  opt-in with --ollama (bee only)
+├── omarchy-desktop/ → ~/       opt-in with --omarchy: eric.agents plugin, hypr/personal.lua,
+│                               omarchy-agent.desktop
 │
 └── archive/                    Old scripts and LaunchAgents, not linked
 ```
@@ -41,23 +45,27 @@ Host CLI tools, including the Rust and Go binaries, come from the `Brewfile`. Th
 - In Distrobox containers, `/home` is mounted from the host, so `/home/linuxbrew/.linuxbrew/bin` is on `PATH` in every container. Containers run the host's Homebrew binaries directly. There are no per-container copies and no `distrobox-export` wrappers for CLI tools.
 - Distrobox stays for environments that need their own distro userland, such as the `athena` container that runs Hermes.
 - `install-pkg.sh` still installs dnf/apt package lists on non-Homebrew hosts. Those lists are the only place packages live outside the Brewfile.
+- On Omarchy (`--omarchy`), `install.sh` skips `install-pkg.sh` entirely (no Homebrew, Flatpaks, or GNOME extensions) and installs the Arch/Omarchy-repo CLI equivalents of `Brewfile` via `omarchy-pkg-add` unless `--no-apps` is set.
 
 ## Install
 
 ```bash
 git clone https://github.com/dcoffline/dots.git ~/src/dots
 cd ~/src/dots
-./install.sh              # full install
-./install.sh --containers # also link Quadlets into ~/.config/containers
-./install.sh --no-apps    # stow symlinks only; skip package installs
+./install.sh                    # full install
+./install.sh --containers       # also link Quadlets into ~/.config/containers (fortress)
+./install.sh --ollama           # link only the ollama Quadlet (bee; conflicts with --containers)
+./install.sh --omarchy          # Omarchy overrides + Arch/Omarchy CLI tools (no brew)
+./install.sh --omarchy --no-apps # Omarchy overrides + symlinks only
+./install.sh --no-apps          # stow symlinks only; skip package installs
 ```
 
 What `install.sh` does, in order:
 
 1. **Ensures GNU Stow** via brew, dnf, apt, or pacman.
 2. **Backs up conflicts.** Any existing file or directory at a target path that is not already a link into this repo is moved to `<path>.bak`.
-3. **Stows** `home`, `local`, and `config` into `~`, `~/.local`, and `~/.config`. With `--containers` it also stows `containers/`. Without it, container links left by an earlier run are removed. On macOS it also stows `Library/`.
-4. **Runs `install-pkg.sh`** unless `--no-apps` is set. That covers the Brewfile, dnf/apt package lists on non-Homebrew hosts, Nerd Fonts, Flatpaks, the standalone Jottacloud CLI (`~/.local/bin`), and, on GNOME hosts only, the GNOME extension list and the dconf dump in `config/dconf-backups/`.
+3. **Stows** `home`, `local`, `config`, and `share` into `~`, `~/.local`, `~/.config`, and `~/.local/share`. With `--containers` it also stows `containers/` and `user/`; with `--ollama` it stows only `ollama/`; without either, container links left by an earlier run are removed. With `--omarchy` it stows `omarchy-desktop/` (keeping `~/.config/omarchy/plugins`, `~/.config/hypr`, and `~/.local/share/applications` unfolded) and wires `require("hypr.personal")` into `~/.config/hypr/hyprland.lua`. On macOS it also stows `Library/`.
+4. **Installs packages** unless `--no-apps` is set. With `--omarchy`, installs Brewfile CLI equivalents from Arch/Omarchy repos via `omarchy-pkg-add` (skipping brew/Flatpak/GNOME). Otherwise runs `install-pkg.sh` (Brewfile, dnf/apt/pacman lists, Nerd Fonts, Flatpaks, standalone Jottacloud CLI, and GNOME extensions/dconf on GNOME hosts).
 
 The install is idempotent: a second run leaves the same links and backups in place.
 
@@ -72,7 +80,7 @@ cd ~/src/dots
 
 Reverses everything `install.sh` does to your home directory:
 
-1. Runs `stow -D` for every package, including `containers` and, on macOS, `Library`.
+1. Runs `stow -D` for every package, including `containers`, `ollama`, `omarchy-desktop`, and, on macOS, `Library`.
 2. Removes any remaining symlink that points into the repo, including links to files since deleted from the repo.
 3. Removes legacy macOS voxtype and ghostty links from earlier installs.
 4. Restores every `*.bak` to its original path. If a path has been replaced by something that is not a repo link, the uninstaller leaves the `.bak` in place and prints a warning rather than deleting anything.
@@ -114,6 +122,9 @@ Stowed into `~/.local/bin/`.
 | Script | Purpose |
 | :--- | :--- |
 | `athena`, `thena`, `hermes` | Launch Hermes in the `athena` Distrobox. `athena` runs a chat; `thena` runs the shorthand form; `hermes` is the raw wrapper. |
+| `athena-tui` | Runs Athena via `pi --provider athena --model hermes-agent` (loading `API_SERVER_KEY` from `share/hermes/.env`). |
+| `omarchy-agent-user` | Default-agent launcher wrapper for Omarchy: opens `athena-tui` when `athena` is starred as default (or passed via `--agent athena`), delegating all built-in harnesses to `/usr/share/omarchy/bin/omarchy-agent`. |
+| `omarchy-agent-usage-*` | User-space usage collectors (`athena`, `openrouter`, and `update-user` runner) for the `eric.agents` panel without touching `/usr/share/omarchy/`. |
 | `strm-resolver` | Resolves Stremio IDs to debrid stream URLs through AIOStreams (port 8098) |
 | `strm-sync` | Builds `.strm` and `.nfo` files for Jellyfin from AIOMetadata catalogs |
 | `gdmreset`, `wave`, `browsh` | Display-manager restart, Wave terminal, Browsh |

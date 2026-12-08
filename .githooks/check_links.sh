@@ -53,6 +53,19 @@ if [ "$check_containers" -eq 0 ] && [ -d "$HOME/.config/containers" ]; then
   done < <(find "$HOME/.config/containers" -maxdepth 2 -type l 2>/dev/null)
 fi
 
+# Check if Omarchy desktop overrides are opted-in (--omarchy).
+check_omarchy="${INCLUDE_OMARCHY:-0}"
+if [ "$check_omarchy" -eq 0 ]; then
+  for probe in "$HOME/.config/omarchy/plugins/eric.agents" "$HOME/.config/hypr/personal.lua" "$HOME/.local/share/applications/omarchy-agent.desktop"; do
+    if [ -L "$probe" ]; then
+      rt="$(readlink -f "$probe" 2>/dev/null || true)"
+      case "$rt" in
+        "$DOTS/omarchy-desktop" | "$DOTS/omarchy-desktop"/*) check_omarchy=1; break ;;
+      esac
+    fi
+  done
+fi
+
 while IFS= read -r path; do
   pkg="${path%%/*}"; rest="${path#*/}"
   case "$pkg" in
@@ -61,6 +74,7 @@ while IFS= read -r path; do
     local)      base="$HOME/.local" ;;
     Library)    base="$HOME/Library" ;;
     containers) base="$HOME/.config/containers" ;;
+    omarchy-desktop) base="$HOME" ;;
     user)       base="$HOME/.config" ;;
     share)      base="$HOME/.local/share" ;;
     *) continue ;;
@@ -74,6 +88,7 @@ while IFS= read -r path; do
     home/.secrets) continue ;;
     Library/*) [ "$is_mac" = "Darwin" ] || continue ;;
     containers/*) [ "$check_containers" -eq 1 ] || continue ;;
+    omarchy-desktop/*) [ "$check_omarchy" -eq 1 ] || continue ;;
     config/environment.d/.antigravitycli/*) continue ;;
   esac
   t="$base/$rest"
@@ -106,7 +121,7 @@ while IFS= read -r path; do
     echo "MISSING: $t (dots/$path not stowed)"
     failed=1
   fi
-done < <(git -C "$DOTS" ls-files home/ config/ local/ Library/ containers/)
+done < <(git -C "$DOTS" ls-files home/ config/ local/ Library/ containers/ omarchy-desktop/)
 
 if [ "$failed" -eq 0 ]; then
   echo "OK: $checked tracked dots files all resolve into $DOTS (relative links)"

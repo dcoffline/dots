@@ -1,0 +1,85 @@
+#!/usr/bin/python3
+# omarchy:summary=Print the OpenRouter usage record as JSON (user override)
+# omarchy:args=[--force] [--limits-only]
+# omarchy:hidden=true
+"""User-space OpenRouter usage collector.
+
+Wraps the packaged $OMARCHY_PATH/bin/omarchy-agent-usage-openrouter collector
+so /usr/share/omarchy stays package-owned, while fixing two things:
+
+1. OpenRouter's /credits `total_credits` is lifetime funding over all time, not
+   a periodic budget. Drop `funded` from `balance` (set to 0) so the panel
+   shows remaining credit without drawing a meter or alarming against lifetime
+   total spend; limits and alarms map against the key's monthly cap instead.
+2. Populate `resetsAt` on the key-limit meter from `effective_budget.resets_at`
+   (or the first matching budget entry) when OpenRouter returns it.
+"""
+
+from __future__ import annotations
+
+import importlib.machinery
+import importlib.util
+import os
+import sys
+
+sys.dont_write_bytecode = True
+
+
+def load_packaged():
+  path = os.path.join(os.environ.get("OMARCHY_PATH", "/usr/share/omarchy"), "bin", "omarchy-agent-usage-openrouter")
+  loader = importlib.machinery.SourceFileLoader("omarchy_openrouter_packaged", path)
+  spec = importlib.util.spec_from_loader("omarchy_openrouter_packaged", loader)
+  mod = importlib.util.module_from_spec(spec)
+  loader.exec_module(mod)
+  return mod
+
+
+def budget_resets_at(key_info: dict) -> str:
+  eff = key_info.get("effective_budget")
+  if isinstance(eff, dict) and isinstance(eff.get("resets_at"), str) and eff["resets_at"].strip():
+    return eff["resets_at"].strip()
+  budgets = key_info.get("budgets")
+  if isinstance(budgets, list):
+    for entry in budgets:
+      if isinstance(entry, dict) and isinstance(entry.get("resets_at"), str) and entry["resets_at"].strip():
+        return entry["resets_at"].strip()
+  return ""
+
+
+def main() -> int:
+  mod = load_packaged()
+
+  orig_key_limit_meter = mod.key_limit_meter
+  orig_credits_balance = mod.credits_balance
+  orig_scan = mod.scan
+
+  def key_limit_meter_with_reset(key_info: dict) -> list[dict]:
+    meters = orig_key_limit_meter(key_info)
+    resets_at = budget_resets_at(key_info)
+    if resets_at:
+      for meter in meters:
+        if not meter.get("resetsAt"):
+          meter["resetsAt"] = resets_at
+    return meters
+
+  def credits_balance_no_funded(credits: dict) -> dict | None:
+    bal = orig_credits_balance(credits)
+    if isinstance(bal, dict):
+      bal["funded"] = 0.0
+    return bal
+
+  def patched_scan(args):
+    record = orig_scan(args)
+    bal = record.get("balance")
+    if isinstance(bal, dict):
+      bal["funded"] = 0.0
+    return record
+
+  mod.key_limit_meter = key_limit_meter_with_reset
+  mod.credits_balance = credits_balance_no_funded
+  mod.scan = patched_scan
+  return mod.main()
+
+
+if __name__ == "__main__":
+  raise SystemExit(main())

@@ -1,0 +1,134 @@
+#!/usr/bin/python3
+# omarchy:summary=Print the Athena usage record as JSON
+# omarchy:args=[--force] [--limits-only]
+# omarchy:hidden=true
+"""Collect Athena (athena-tui) usage into one display-ready JSON record.
+
+Athena runs as athena-tui: pi pointed at --provider athena --model
+hermes-agent against the Athena server on fortress. Every session it bills
+names the provider "athena" in its pi session store, so this record is the
+pi sessions that provider's, read the way every collector reads pi's store
+(scan_pi_sessions).
+
+Athena has no subscription quota of its own, so instead of provider limits
+the record carries one derived bar: this calendar month's tokens against a
+budget. The budget is read from
+~/.config/omarchy/agents/athena-budget (one integer, tokens per month),
+defaulting to 10,000,000.
+
+User-space collector: lives in ~/.local/bin, run directly or by a timer;
+omarchy-agent-usage-update only globs $OMARCHY_PATH/bin, which is
+root-owned. Once Eric installs it there with sudo, the normal update picks
+it up unmodified.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import os
+import re
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(os.environ["OMARCHY_PATH"], "shell", "plugins", "agents"))
+from collectors import (  # noqa: E402
+  Stats,
+  base_record,
+  cached_scan,
+  emit,
+  number,
+  pi_session_roots,
+  scan_max_age,
+  scan_pi_sessions,
+)
+
+AGENT_ID = "athena"
+AGENT_NAME = "Athena"
+TIER_LABEL = "fortress"
+
+PROVIDERS = ("athena",)
+
+DEFAULT_BUDGET = 10_000_000
+BUDGET_FILE = Path.home() / ".config/omarchy/agents/athena-budget"
+
+
+def month_budget():
+  try:
+    return int(BUDGET_FILE.read_text().strip())
+  except (OSError, ValueError):
+    return DEFAULT_BUDGET
+
+
+def month_window():
+  today = datetime.date.today()
+  start = today.replace(day=1)
+  nxt = (start + datetime.timedelta(days=32)).replace(day=1)
+  resets = datetime.datetime.combine(nxt, datetime.time.min, datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+  return start.isoformat(), resets
+
+
+def pi_pattern():
+  ids = "|".join(re.escape(pid) for pid in sorted(PROVIDERS))
+  return r'(?i)"provider"\s*:\s*"(?:' + ids + ')"'
+
+
+def accept(provider, model, message):
+  return str(provider or "").strip().lower() in PROVIDERS
+
+
+def model_name(raw):
+  return str(raw or "").strip() or AGENT_ID
+
+
+def run_scan(max_age):
+  stats = Stats()
+  month_start, _ = month_window()
+  month_tokens = 0
+  rows, complete = scan_pi_sessions(pi_pattern(), accept)
+  for row in rows:
+    stats.add_row(row, model_name(row.model))
+    if str(row.day) >= month_start:
+      month_tokens += row.input_tokens + row.output_tokens + row.cache_read + row.cache_write
+  snap = stats.snapshot()
+  snap["monthTokens"] = month_tokens
+  return snap, complete
+
+
+def scan_sources():
+  return [*pi_session_roots(), "/".join(PROVIDERS)]
+
+
+def collect(force=False, limits_only=False):
+  record = base_record(AGENT_ID, AGENT_NAME, tierLabel=TIER_LABEL)
+  max_age = scan_max_age(force, limits_only)
+  stats = cached_scan(AGENT_ID, scan_sources(), max_age, lambda: run_scan(max_age))
+  month_tokens = int(stats.pop("monthTokens", 0) or 0)
+  record.update(stats)
+  in_use = number(stats.get("totalSessions")) > 0
+  record["hasLocalStats"] = in_use
+  record["ready"] = in_use
+  budget = max(month_budget(), 1)
+  _, resets_at = month_window()
+  record["limits"] = [
+    {
+      "label": "Monthly tokens",
+      "title": "Monthly",
+      "percent": min(1.0, round(month_tokens / budget, 4)),
+      "resetsAt": resets_at,
+    }
+  ]
+  return record
+
+
+def main():
+  parser = argparse.ArgumentParser(description="Print the Athena usage record as JSON")
+  parser.add_argument("--force", action="store_true", help="rescan every session, ignoring the cache")
+  parser.add_argument("--limits-only", action="store_true", help="reuse a recent scan")
+  args = parser.parse_args()
+  emit(collect(args.force, args.limits_only), sort_keys=True)
+
+
+if __name__ == "__main__":
+  main()

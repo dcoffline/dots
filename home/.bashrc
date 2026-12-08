@@ -98,6 +98,7 @@ fi
 if command -v mise &>/dev/null; then
   eval "$(mise activate bash)"
   declare -F cleanpath &>/dev/null && cleanpath
+  declare -F _define_smart_cd &>/dev/null && _define_smart_cd
 fi
 
 # Stat-cached init helper for starship & zoxide (GNU + macOS BSD stat compatible)

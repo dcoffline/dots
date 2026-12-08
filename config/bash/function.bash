@@ -104,24 +104,41 @@ y() {
 }
 
 # Smart cd: zoxide fallback + auto-ls on every directory change
-unalias cd 2>/dev/null || true
-cd() {
-  if (( $# == 0 )); then
-    builtin cd ~ && ls
-  elif [[ "$1" == "-" || -d "$1" ]]; then
-    builtin cd "$@" && ls
-  elif declare -F z &>/dev/null; then
-    if z "$@"; then
-      printf "\U000F17A9 %s\n" "$PWD"
-      ls
-    else
-      echo "Error: Directory not found"
-      return 1
-    fi
+# Wrapped in _define_smart_cd so .bashrc can re-apply it after `mise activate bash`
+# (which otherwise overwrites cd() with `__zsh_like_cd cd`).
+_cd_ls() {
+  if command -v eza &>/dev/null; then
+    eza
   else
-    builtin cd "$@" && ls
+    command ls
   fi
 }
+
+_define_smart_cd() {
+  unalias cd 2>/dev/null || true
+  cd() {
+    local _cd_cmd=(builtin cd)
+    declare -F __zsh_like_cd &>/dev/null && _cd_cmd=(__zsh_like_cd cd)
+
+    if (( $# == 0 )); then
+      "${_cd_cmd[@]}" ~ && _cd_ls
+    elif [[ "$1" == "-" || -d "$1" ]]; then
+      "${_cd_cmd[@]}" "$@" && _cd_ls
+    elif declare -F z &>/dev/null; then
+      if z "$@"; then
+        if declare -F _mise_hook_chpwd &>/dev/null; then _mise_hook_chpwd; fi
+        printf "\U000F17A9 %s\n" "$PWD"
+        _cd_ls
+      else
+        echo "Error: Directory not found"
+        return 1
+      fi
+    else
+      "${_cd_cmd[@]}" "$@" && _cd_ls
+    fi
+  }
+}
+_define_smart_cd
 
 # IP address lookup
 alias whatismyip="whatsmyip"

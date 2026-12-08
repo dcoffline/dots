@@ -1,0 +1,106 @@
+#!/bin/bash
+# Launch the default coding agent, adding user-space custom agents (like athena)
+# on top of Omarchy's packaged /usr/share/omarchy/bin/omarchy-agent.
+
+orig_args=("$@")
+inline=false
+check_only=false
+explicit_target=false
+agent_override=""
+session=""
+continue_last=false
+app_id="org.omarchy.agent"
+prompt=""
+has_prompt=false
+
+while (($#)); do
+  case "$1" in
+    --inline)
+      inline=true
+      shift
+      ;;
+    --pick)
+      shift
+      ;;
+    --check)
+      check_only=true
+      shift
+      ;;
+    --local-model | --provider)
+      (($# >= 2)) || exec /usr/share/omarchy/bin/omarchy-agent "${orig_args[@]}"
+      explicit_target=true
+      shift 2
+      ;;
+    --agent)
+      (($# >= 2)) || exec /usr/share/omarchy/bin/omarchy-agent "${orig_args[@]}"
+      agent_override=$2
+      shift 2
+      ;;
+    --session)
+      (($# >= 2)) || exec /usr/share/omarchy/bin/omarchy-agent "${orig_args[@]}"
+      session=$2
+      shift 2
+      ;;
+    --continue)
+      continue_last=true
+      shift
+      ;;
+    --account-home=*)
+      shift
+      ;;
+    --app-id=*)
+      app_id=${1#--app-id=}
+      shift
+      ;;
+    --prompt)
+      (($# >= 2)) || exec /usr/share/omarchy/bin/omarchy-agent "${orig_args[@]}"
+      prompt=$2
+      has_prompt=true
+      shift 2
+      ;;
+    *)
+      exec /usr/share/omarchy/bin/omarchy-agent "${orig_args[@]}"
+      ;;
+  esac
+done
+
+if [[ $explicit_target == false ]]; then
+  if [[ -n $agent_override ]]; then
+    agent=$agent_override
+  else
+    agent=$(omarchy-default-agent 2>/dev/null || true)
+  fi
+
+  if [[ $agent == "athena" ]]; then
+    if [[ -n $session && $continue_last == "true" ]]; then
+      echo "Use either --session or --continue, not both." >&2
+      exit 2
+    fi
+
+    athena_bin="$HOME/.local/bin/athena-tui"
+    if [[ ! -x $athena_bin ]]; then
+      echo "athena-tui is not installed at $athena_bin" >&2
+      exit 1
+    fi
+
+    [[ $check_only == "true" ]] && exit 0
+    [[ $PWD == "$HOME" && -d $HOME/Work ]] && cd "$HOME/Work"
+
+    command=("$athena_bin")
+    if [[ -n $session ]]; then
+      command+=(--session "$session")
+    elif [[ $continue_last == "true" ]]; then
+      command+=(--continue)
+    fi
+    [[ $has_prompt == "true" ]] && command+=("$prompt")
+
+    if [[ $inline == "true" ]]; then
+      printf '\e]2;%s\a' "Athena"
+      exec "${command[@]}"
+    else
+      exec omarchy-launch-tui --app-id="$app_id" --title=Athena "${command[@]}"
+    fi
+  fi
+fi
+
+exec /usr/share/omarchy/bin/omarchy-agent "${orig_args[@]}"

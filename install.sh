@@ -12,6 +12,7 @@ SCRIPT_DIR_REAL="$(readlink -f "$SCRIPT_DIR")"
 # =========================================================
 INCLUDE_CONTAINERS=0
 INCLUDE_OLLAMA=0
+INCLUDE_OMARCHY=0
 NO_APPS=0
 
 for arg in "$@"; do
@@ -22,6 +23,9 @@ for arg in "$@"; do
   --ollama)
     INCLUDE_OLLAMA=1
     ;;
+  --omarchy)
+    INCLUDE_OMARCHY=1
+    ;;
   --no-apps)
     NO_APPS=1
     ;;
@@ -31,6 +35,8 @@ for arg in "$@"; do
     echo "Options:"
     echo "  -c, --containers   Stow the fortress container set (~/.config/containers + fortress systemd user units)"
     echo "      --ollama       Stow ONLY the ollama quadlet (bee); conflicts with --containers"
+    echo "      --omarchy      Stow Omarchy desktop overrides (eric.agents, hypr/personal.lua, omarchy-agent.desktop),"
+    echo "                     skip brew/Flatpak/GNOME, and install Brewfile CLI tools via omarchy-pkg-add unless --no-apps"
     echo "      --no-apps      Skip installing CLI tools, packages, and apps (only stow symlinks)"
     echo "  -h, --help         Show this help message"
     exit 0
@@ -240,6 +246,9 @@ if [ "$INCLUDE_CONTAINERS" -eq 1 ] || [ "$INCLUDE_OLLAMA" -eq 1 ]; then
   backup_package "user" "$HOME/.config"
   backup_package "share" "$HOME/.local/share"
 fi
+if [ "$INCLUDE_OMARCHY" -eq 1 ]; then
+  backup_package "omarchy-desktop" "$HOME"
+fi
 if [ "${IS_MAC:-0}" -eq 1 ]; then
   backup_package "Library" "$HOME/Library"
 fi
@@ -302,37 +311,50 @@ if [ "$INCLUDE_CONTAINERS" -eq 1 ] && [ "$INCLUDE_OLLAMA" -eq 1 ]; then
 fi
 if [ "$INCLUDE_CONTAINERS" -eq 1 ]; then
   echo "[ 🐳 Stowing fortress container set (--containers, no ollama)... ]"
+  # fortress never runs ollama — remove it first if a previous --ollama stow left it
+  if [ -L "$CT_SYSTEMD" ] && is_link_to_dots "$CT_SYSTEMD"; then
+    rm -f "$CT_SYSTEMD"
+  elif [ -d "$CT_SYSTEMD" ]; then
+    stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$CT_SYSTEMD" ollama >/dev/null 2>&1 || true
+  fi
   mkdir -p "$CT_SYSTEMD"
   # Sentinel keeps the target dir non-empty so stow lays per-file symlinks
   # (this stow build has no --no-folding; an empty target tree-folds into one
   # symlink and locks out any other package targeting the same dir).
-  touch "$CT_SYSTEMD/.keep"
+  touch "$CT_SYSTEMD/.stow-keep"
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME/.config/containers" containers
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME/.config" user
   stow_share_envs
-  rm -f "$CT_SYSTEMD/.keep"
-  # fortress never runs ollama — remove it if a previous --ollama stow left it
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$CT_SYSTEMD" ollama 2>/dev/null || true
+  rm -f "$CT_SYSTEMD/.stow-keep"
 elif [ "$INCLUDE_OLLAMA" -eq 1 ]; then
   echo "[ 🦙 Stowing ollama quadlet only (--ollama)... ]"
   # bee runs nothing else — remove any fortress-set symlinks from a previous run
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config/containers" containers 2>/dev/null || true
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user 2>/dev/null || true
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.local/share" share 2>/dev/null || true
+  [ -d "$HOME/.config/containers" ] && stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config/containers" containers >/dev/null 2>&1 || true
+  [ -d "$HOME/.config" ] && stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user >/dev/null 2>&1 || true
+  [ -d "$HOME/.local/share" ] && stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.local/share" share >/dev/null 2>&1 || true
+  # If stow -D above folded systemd/ into a symlink to $DOTS/ollama, unfold it
+  # before stowing into it (otherwise touch writes into the repo and stow aborts).
+  if [ -L "$CT_SYSTEMD" ] && is_link_to_dots "$CT_SYSTEMD"; then
+    rm -f "$CT_SYSTEMD"
+  fi
   mkdir -p "$CT_SYSTEMD"
   # If a previous install copied quadlets in as regular files (bee pre-2026-12-03),
   # stow would abort on them — back them up first (backup_item_recursive is a no-op
   # when targets are already dots links).
   backup_item_recursive "$SCRIPT_DIR/ollama" "$CT_SYSTEMD"
-  touch "$CT_SYSTEMD/.keep"
+  touch "$CT_SYSTEMD/.stow-keep"
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$CT_SYSTEMD" ollama
-  rm -f "$CT_SYSTEMD/.keep"
+  rm -f "$CT_SYSTEMD/.stow-keep"
 else
   echo "[ ⏭️  Skipping container symlinks (pass --containers or --ollama)... ]"
   # Remove any previously stowed container symlinks pointing into this repo
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config/containers" containers 2>/dev/null || true
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user 2>/dev/null || true
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$CT_SYSTEMD" ollama 2>/dev/null || true
+  if [ -L "$CT_SYSTEMD" ] && is_link_to_dots "$CT_SYSTEMD"; then
+    rm -f "$CT_SYSTEMD"
+  elif [ -d "$CT_SYSTEMD" ]; then
+    stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$CT_SYSTEMD" ollama >/dev/null 2>&1 || true
+  fi
+  [ -d "$HOME/.config/containers" ] && stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config/containers" containers >/dev/null 2>&1 || true
+  [ -d "$HOME/.config" ] && stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user >/dev/null 2>&1 || true
   # bare mode still stows the per-service .env files (old local-package behavior)
   stow_share_envs
   rmdir "$HOME/.config/containers/systemd" "$HOME/.config/containers/archive" 2>/dev/null || true
@@ -344,11 +366,64 @@ if [ "${IS_MAC:-0}" -eq 1 ]; then
   stow -d "$SCRIPT_DIR" --ignore='.DS_Store' --ignore='^\._' -R -t "$HOME/Library" Library
 fi
 
+# Omarchy desktop overrides (opt-in via --omarchy)
+if [ "$INCLUDE_OMARCHY" -eq 1 ]; then
+  echo "[ 🖥️  Stowing Omarchy desktop overrides (--omarchy)... ]"
+  mkdir -p "$HOME/.config/omarchy/plugins" "$HOME/.config/hypr" "$HOME/.local/share/applications"
+  # Sentinels prevent stow from tree-folding shared user dirs into the repo on
+  # fresh installs (plugins, hypr, and desktop entries must stay real dirs).
+  touch "$HOME/.config/omarchy/plugins/.stow-keep" \
+        "$HOME/.config/hypr/.stow-keep" \
+        "$HOME/.local/share/applications/.stow-keep"
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME" omarchy-desktop
+  rm -f "$HOME/.config/omarchy/plugins/.stow-keep" \
+        "$HOME/.config/hypr/.stow-keep" \
+        "$HOME/.local/share/applications/.stow-keep"
+
+  # Wire require("hypr.personal") into ~/.config/hypr/hyprland.lua if missing
+  HYPRLAND_LUA="$HOME/.config/hypr/hyprland.lua"
+  if [ -f "$HYPRLAND_LUA" ] && ! grep -qF 'require("hypr.personal")' "$HYPRLAND_LUA"; then
+    echo "[ 🔗 Adding require(\"hypr.personal\") to $HYPRLAND_LUA ]"
+    if grep -qF 'require("hypr.bindings")' "$HYPRLAND_LUA"; then
+      awk '{
+        if (!inserted && index($0, "require(\"hypr.bindings\")") > 0) {
+          print "require(\"hypr.personal\")"
+          inserted = 1
+        }
+        print
+      }' "$HYPRLAND_LUA" >"${HYPRLAND_LUA}.tmp" && mv "${HYPRLAND_LUA}.tmp" "$HYPRLAND_LUA"
+    else
+      printf '\nrequire("hypr.personal")\n' >>"$HYPRLAND_LUA"
+    fi
+  fi
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
+  fi
+else
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME" omarchy-desktop >/dev/null 2>&1 || true
+fi
+
 # =========================================================
 # 4. RUN PACKAGE INSTALLER
 # =========================================================
 if [ "$NO_APPS" -eq 1 ]; then
   echo "[ ⏭️  Skipping package installer (--no-apps)... ]"
+elif [ "$INCLUDE_OMARCHY" -eq 1 ]; then
+  echo "[ 📦 Installing Brewfile CLI equivalents from Arch/Omarchy repos (skipping brew)... ]"
+  OMARCHY_CLI_PACKAGES=(
+    7zip age android-tools asciiquarium atuin bat btop cava chafa cliamp
+    cmatrix direnv dysk eza fastfetch fd ffmpeg ffmpegthumbnailer foot gcc
+    git git-crypt github-cli glab go htop imagemagick jq kew lazydocker lf
+    make micro miniupnpc mpv neovim newsboat nodejs numactl php pkgconf
+    pnpm poppler portaudio python-pipx rclone resvg ripgrep rust scrcpy
+    shellcheck sops starship stow stress-ng sysstat tealdeer television
+    trash-cli ugrep which wol yazi yq yt-dlp zoxide
+  )
+  if command -v omarchy-pkg-add >/dev/null 2>&1; then
+    omarchy-pkg-add "${OMARCHY_CLI_PACKAGES[@]}"
+  elif command -v pacman >/dev/null 2>&1; then
+    sudo pacman -S --noconfirm --needed -- "${OMARCHY_CLI_PACKAGES[@]}"
+  fi
 elif [ -f "$SCRIPT_DIR/install-pkg.sh" ]; then
   echo "[ Running package installer... ]"
   bash "$SCRIPT_DIR/install-pkg.sh"
