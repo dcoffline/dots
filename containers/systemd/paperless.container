@@ -3,6 +3,8 @@ Description=Paperless-ngx Container
 After=network-online.target
 
 [Container]
+# Allow container-name host from paperless-ai companion (added 2026-12-04)
+Environment=PAPERLESS_ALLOWED_HOSTS=paperless,paperless.hemati.com,127.0.0.1,localhost
 ContainerName=paperless
 Image=ghcr.io/paperless-ngx/paperless-ngx:latest
 Network=homelab.network

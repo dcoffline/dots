@@ -1,0 +1,29 @@
+[Unit]
+Description=Paperless-AI Companion (document tagging via bee Ollama gemma4:e4b-32k)
+After=network-online.target paperless.service
+Requires=paperless.service
+
+[Container]
+ContainerName=paperless-ai
+Image=docker.io/clusterzx/paperless-ai:latest
+Network=homelab.network
+# Token + endpoint config (PAPERLESS_API_URL=http://paperless:8000,
+# PAPERLESS_API_TOKEN, AI_PROVIDER=ollama, OLLAMA_API_URL=http://100.91.54.39:11434,
+# OLLAMA_MODEL=gemma4:e4b-32k) lives in this 600 env file, outside the public dots repo.
+EnvironmentFile=%h/.local/share/paperless-ai/.env
+Volume=%h/.local/share/paperless-ai/data:/app/data:Z
+PublishPort=127.0.0.1:3020:3000
+# bee Ollama reachable from the homelab network (verified via freellmapi exec, HTTP 200)
+AddHost=host.containers.internal:host-gateway
+
+#Label=homepage.name=Paperless-AI
+#Label=homepage.group=Content
+#Label=homepage.href=http://127.0.0.1:3020
+#Label=homepage.description=AI document tagging companion
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
