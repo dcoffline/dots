@@ -711,3 +711,47 @@ tsl() {
 
   tmux select-pane -t "${panes[0]}"
 }
+
+# Update a git-managed Omarchy plugin while preserving local patches
+plugup() {
+  local plugins_dir="$HOME/.config/omarchy/plugins"
+  if [[ -z "${1:-}" ]]; then
+    echo "Usage: plugup <plugin-id>"
+    echo "Installed git plugins:"
+    local d
+    for d in "$plugins_dir"/*/; do
+      [[ -d "$d/.git" ]] && echo "  $(basename "$d")"
+    done
+    return 1
+  fi
+
+  local id="$1"
+  local dir="$plugins_dir/$id"
+
+  # Allow short names (e.g. `plugup omacontrol`) when they uniquely match one plugin
+  if [[ ! -d "$dir" ]]; then
+    local matches=() d
+    for d in "$plugins_dir"/*"$id"*/; do
+      [[ -d "$d/.git" ]] && matches+=("${d%/}")
+    done
+    if (( ${#matches[@]} == 1 )); then
+      dir="${matches[0]}"
+      id="$(basename "$dir")"
+    elif (( ${#matches[@]} > 1 )); then
+      echo "Ambiguous plugin '$id'; matches:" >&2
+      printf '  %s\n' "${matches[@]##*/}" >&2
+      return 1
+    else
+      echo "Error: Plugin '$id' not found in $plugins_dir" >&2
+      return 1
+    fi
+  fi
+
+  if [[ ! -d "$dir/.git" ]]; then
+    echo "Error: '$id' is not a git-managed plugin" >&2
+    return 1
+  fi
+
+  git -C "$dir" pull --rebase --autostash || return $?
+  command -v omarchy-shell &>/dev/null && omarchy-shell -q shell reloadPlugins
+}

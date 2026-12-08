@@ -1,5 +1,0 @@
-#!/bin/bash
-# Workaround for omacom/omarchy#15004 (GTK3 3.24.52 zxdg_output_v1 UAF):
-# Unset QT_QPA_PLATFORMTHEME for Quickshell so Qt6 does not load libqgtk3.so /
-# libgdk-3.so.0, while keeping QT_QPA_PLATFORMTHEME=gtk3 for all other Qt apps.
-exec env -u QT_QPA_PLATFORMTHEME /usr/bin/omarchy-launch-shell "$@"
