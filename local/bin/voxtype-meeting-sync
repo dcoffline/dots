@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Sync new voxtype meeting summaries on dell into the fortress Obsidian vault.
+
+Scans ~/.local/share/voxtype/meetings/*/ for summary.md, asks the local model
+for conclusions/next steps, and writes a vault note via SSH. State file makes
+each meeting sync exactly once; safe to run repeatedly (systemd timer).
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+MEETINGS = Path.home() / ".local/share/voxtype/meetings"
+STATE = Path.home() / ".local/state/voxtype/meeting-sync.state"
+QUESTION = (
+    "List the conclusions and every next step or follow-up from this meeting. "
+    "For each next step, name the owner if stated. If none were stated, say so "
+    "and list the open questions left unresolved."
+)
+
+
+def run(cmd, stdin_text=None, timeout=900):
+    return subprocess.run(cmd, input=stdin_text, capture_output=True, text=True, timeout=timeout)
+
+
+def main() -> None:
+    done = set()
+    if STATE.exists():
+        done = set(STATE.read_text().split())
+
+    for mdir in sorted(MEETINGS.iterdir()):
+        summary = mdir / "summary.md"
+        meta = mdir / "metadata.json"
+        if not summary.exists() or not meta.exists():
+            continue
+        m = json.loads(meta.read_text())
+        mid = m["id"]
+        if mid in done or m.get("status") != "completed":
+            continue
+
+        started = m.get("started_at", "")  # UTC ISO
+        date = started[:10]
+        hhmm = started[11:16]
+        title = m.get("title") or f"Meeting {date} {hhmm}"
+
+        # Ask the local model for conclusions / next steps.
+        try:
+            r = run(["voxtype", "meeting", "ask", mid, QUESTION, "--local"], timeout=900)
+            answer = r.stdout.strip()
+            # Drop the trailing "Answered by ..." line.
+            lines = answer.rsplit("\n", 1)
+            if lines[-1].startswith("Answered by"):
+                answer = lines[0].strip()
+            next_steps = f"\n## Conclusions & Next Steps\n\n{answer}\n" if answer else ""
+        except Exception as e:
+            print(f"WARN: ask failed for {mid}: {e}", file=sys.stderr)
+            next_steps = ""
+
+        body = summary.read_text().strip() + next_steps
+        r = run(
+            ["ssh", "fortress",
+             "python3", "/var/home/eric/.mnt/10T/Documents/Notes/Hemati/.athena/voxtype_meeting_note.py", mid, date, hhmm, title],
+            stdin_text=body,
+        )
+        if "WROTE" in r.stdout:
+            STATE.parent.mkdir(parents=True, exist_ok=True)
+            with STATE.open("a") as f:
+                f.write(mid + "\n")
+            print(f"SYNCED: {mid} -> {r.stdout.strip()}")
+        else:
+            print(f"FAILED: {mid}: {r.stdout.strip()} {r.stderr.strip()}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
