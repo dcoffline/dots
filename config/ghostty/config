@@ -21,7 +21,7 @@ quick-terminal-animation-duration = 0.15
 # You can generate the list of valid values using the CLI: ghostty +list-fonts
 font-family = CaskaydiaMono Nerd Font
 #font-family = Hack Nerd Font
-font-size = 9
+font-size = 8
 
 # Replicate Kitty's stem darkening (macOS-only; ignored on Linux)
 font-thicken = true
