@@ -24,8 +24,3 @@ directory = ""
 
 [podcast]
 country = "us"
-
-[jellyfin]
-url = "https://jellyfin.hemati.com"
-user = "eric"
-password = "100204180"
