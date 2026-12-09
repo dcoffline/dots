@@ -6,7 +6,7 @@ After=network-online.target
 ContainerName=jellyfin
 
 # Healthcheck so podman/boot-health detects Up-but-hung
-HealthCmd=curl -fsS -o /dev/null http://localhost:8096/health || exit 1
+HealthCmd=curl -fsS --max-time 5 -o /dev/null http://localhost:8096/health || exit 1
 # DB was migrated to 12.0 schema (ExtraIds/Permission columns dropped).
 # 10.11.11 binary + 12.0 DB = broken auth + Gelato SQLite errors.
 # Back on latest (12.x) so the server matches the DB. Gelato is 10.11-only;
@@ -30,6 +30,11 @@ Volume=%h/.local/share/jellyfin/catalogs:/catalogs:ro
 # Bulk Media Storage on the HDD (Mounted read-only to prevent writing .nfo/thumbnails in media folders)
 Volume=%h/.mnt/10T:/media:ro
 
+# Gelato catalog stubs — persistent across container recreates (was /tmp/gelato).
+# RW nested bind shadows the ro /media view of the same host dir.
+# No :Z: SecurityLabelDisable=true, 10T content is pre-labeled container_file_t.
+Volume=%h/.mnt/10T/Debrid:/media/gelato-catalogs
+
 Environment=TZ=America/Chicago
 
 Label=homepage.name=Jellyfin
@@ -43,8 +48,8 @@ Restart=always
 TimeoutStartSec=300
 # Cap memory so catalog scans and search cannot push the host into swap thrash.
 # Explicit MemorySwapMax ensures excess allocations don't fill system swap.
-MemoryHigh=4G
-MemoryMax=6G
+MemoryHigh=6G
+MemoryMax=8G
 MemorySwapMax=1G
 
 [Install]
