@@ -28,3 +28,6 @@ Install order note: install `io.github.juancasanueva.plugin-manager` first if mi
 | wian47.removable-drives | removable drives |
 | bredda.localsend | localsend |
 | crmne.omastats | system stats |
+| b.okomart | okomart (VM-only) |
+| eric.workspaces | custom workspaces panel fork (VM-only) |
+| superwhisper-panel | superwhisper tray panel (VM-only) |
