@@ -1,6 +1,6 @@
 [Unit]
-Description=Shlink MariaDB nightly backup to 10T
+Description=Shlink MariaDB nightly backup to bee 1P
 [Service]
 Type=oneshot
-ExecStart=/bin/bash %h/src/dots/local/bin/mariadb-backup.sh shlink-db %h/.mnt/10T/Backups/shlink-db 14
+ExecStart=/bin/bash %h/src/dots/local/bin/mariadb-backup.sh shlink-db shlink-db 14
 TimeoutStartSec=300

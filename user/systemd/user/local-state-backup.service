@@ -1,6 +1,6 @@
 [Unit]
-Description=Local bind-mount service state backup to 10T (hardlink-incremental, keeps 7)
+Description=Local bind-mount service state backup to bee 1P (hardlink-incremental, keeps 7)
 [Service]
 Type=oneshot
 ExecStart=/bin/bash %h/src/dots/local/bin/local-state-backup.sh
-TimeoutStartSec=1800
+TimeoutStartSec=7200

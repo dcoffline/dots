@@ -1,6 +1,6 @@
 [Unit]
-Description=Honcho Postgres nightly backup to 10T
+Description=Honcho Postgres nightly backup to bee 1P
 [Service]
 Type=oneshot
-ExecStart=/bin/bash %h/src/dots/local/bin/pg-backup.sh honcho-db postgres honcho %h/.mnt/10T/Backups/honcho-db 14
+ExecStart=/bin/bash %h/src/dots/local/bin/pg-backup.sh honcho-db postgres honcho honcho-db 14
 TimeoutStartSec=300

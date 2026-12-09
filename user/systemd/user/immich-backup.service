@@ -1,5 +1,6 @@
 [Unit]
-Description=Immich nightly database backup to 10T
+Description=Immich nightly database backup to bee 1P
 [Service]
 Type=oneshot
 ExecStart=%h/.local/bin/immich-backup.sh
+TimeoutStartSec=900

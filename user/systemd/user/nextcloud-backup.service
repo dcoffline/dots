@@ -1,5 +1,6 @@
 [Unit]
-Description=Nextcloud nightly DB+config backup to 10T
+Description=Nextcloud nightly DB+config backup to bee 1P
 [Service]
 Type=oneshot
 ExecStart=/bin/bash %h/src/dots/local/bin/nextcloud-backup.sh
+TimeoutStartSec=900

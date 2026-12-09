@@ -1,13 +1,22 @@
 #!/bin/bash
 # Local-state backup: rsyncs all bind-mount service state dirs (eric-owned, plain
-# files — no DB consistency needed) to the 10T backup drive, hardlink-incremental
-# via --link-dest (keeps 7 snapshots without duplicating data).
+# files — no DB consistency needed) OFF-HOST to bee:~/.mnt/1P/Backups/local-state
+# (destination policy 2026-12-09), hardlink-incremental via --link-dest
+# (keeps 7 snapshots without duplicating data).
 # Coverage list is authoritative — the backup_watch.py coverage auditor checks
 # every running container against the regimen; add new services HERE.
 set -euo pipefail
-BACKUP_ROOT=/var/home/eric/.mnt/10T/Backups/local-state
+HOST=${BKP_HOST:-bee}
+BASE=${BKP_BASE:-.mnt/1P/Backups}
+RROOT="$BASE/local-state"
+RHOME="/home/eric"   # bee home (dest of ~ on $HOST)
+# Guard: if shipping to 1P, it must actually be mounted (else we'd silently
+# write under the mountpoint onto bee's internal disk).
+if [[ "$BASE" == *".mnt/1P"* ]]; then
+  ssh "$HOST" "mountpoint -q /var/home/eric/.mnt/1P" || {
+    echo "FATAL: bee 1P not mounted — backup aborted (is the Passport plugged in?)"; exit 1; }
+fi
 TS=$(date +%Y%m%d_%H%M%S)
-LATEST="$BACKUP_ROOT/latest"
 
 # service -> state dir (paths under /var/home/eric/.local/share unless absolute)
 SERVICES=(
@@ -24,32 +33,32 @@ SERVICES=(
   "family-site-state:/var/home/eric/.local/share/containers/storage/volumes/family-site-state"
 )
 
-PREV=""
-[ -d "$LATEST" ] && PREV="--link-dest=$LATEST"
 for entry in "${SERVICES[@]}"; do
   name="${entry%%:*}"
   dir="${entry#*:}"
   case "$dir" in /*) SRC="$dir";; *) SRC="/var/home/eric/$dir";; esac
-  DEST="$BACKUP_ROOT/$name/$TS"
-  mkdir -p "$DEST"
+  DEST="$RROOT/$name/$TS"
+  ssh "$HOST" "mkdir -p '$DEST'"
   if [ "$name" = "family-site-state" ]; then
     # subuid-owned podman volume — unreadable as eric; tar-pipe via podman unshare
-    podman unshare tar -C "$SRC" -cf - . | tar -xf - -C "$DEST"
+    podman unshare tar -C "$SRC" -cf - . | ssh "$HOST" "tar -xf - -C '$DEST'"
   else
     # cache/log dirs are regenerable — never back them up (jellyfin cache ~1G, logs 44M)
-    rsync -a --delete $PREV \
+    PREV=$(ssh "$HOST" "readlink '$RROOT/$name/latest'" 2>/dev/null || true)
+    LINKDEST=()
+    if [ -n "${PREV:-}" ]; then
+      LINKDEST=(--link-dest="$RHOME/$RROOT/$name/$PREV")
+    fi
+    # cache/log dirs are regenerable — never back them up
+    # `|| true`: subuid-owned dirs (honcho db/redis) emit exit 23 on unreadable
+    # members by design — warnings tolerated, service must not die on them
+    rsync -a --delete "${LINKDEST[@]}" \
       --exclude='cache/' --exclude='transcodes/' --exclude='log/' \
-      "$SRC/" "$DEST/" 2>&1 | grep -v "^$" || true
+      "$SRC/" "$HOST:$DEST/" 2>&1 | grep -v "^$" || true
   fi
-  ln -sfn "$DEST" "$LATEST"
+  ssh "$HOST" "ln -sfn '$DEST' '$RROOT/$name/latest'"
 done
 
 # retention: keep 7 timestamped sets per service
-for svc_dir in "$BACKUP_ROOT"/*/; do
-  svc=$(basename "$svc_dir")
-  [ "$svc" = "latest" ] && continue
-  ls -1dt "$svc_dir"20* 2>/dev/null | tail -n +8 | xargs -r rm -rf
-done
-
-# prune stale snapshots of local-state (older than 30h -> the watchdog alerts)
+ssh "$HOST" "for svc_dir in '$RROOT'/*/; do svc=\$(basename \"\$svc_dir\"); [ \"\$svc\" = latest ] && continue; ls -1dt \"\$svc_dir\"20* 2>/dev/null | tail -n +8 | xargs -r rm -rf; done"
 exit 0
