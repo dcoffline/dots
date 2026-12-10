@@ -9,8 +9,17 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV="DBUS_SESSION_BUS_ADDRESS=unix:path=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus"
 
 echo "[ bee-desktop ] registering Kgaps KWin script (stowed files)"
-env $ENV kpackagetool6 --type=KWin/Script -u "$SCRIPT_DIR/.local/share/kwin/scripts/kgaps" 2>/dev/null \
-  || env $ENV kpackagetool6 --type=KWin/Script -i "$SCRIPT_DIR/.local/share/kwin/scripts/kgaps"
+if ! env $ENV kpackagetool6 --type=KWin/Script -u "$SCRIPT_DIR/.local/share/kwin/scripts/kgaps" 2>/dev/null; then
+  # Either not installed yet (-i) or already installed as stowed symlinks (-i fails on existing dir).
+  if ! env $ENV kpackagetool6 --type=KWin/Script -i "$SCRIPT_DIR/.local/share/kwin/scripts/kgaps" 2>/dev/null; then
+    if [ -f "$HOME/.local/share/kwin/scripts/kgaps/metadata.json" ]; then
+      echo "[ bee-desktop ] kgaps already present (stowed); using it as-is"
+    else
+      echo "[ bee-desktop ] ERROR: kgaps not installed and not stowed" >&2
+      exit 1
+    fi
+  fi
+fi
 
 echo "[ bee-desktop ] writing kwinrc settings (10px gaps, match dell gaps_out)"
 set_kwin() { kwriteconfig6 --file kwinrc --group "$1" --key "$2" "$3"; }
