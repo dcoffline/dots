@@ -13,6 +13,7 @@ SCRIPT_DIR_REAL="$(readlink -f "$SCRIPT_DIR")"
 INCLUDE_CONTAINERS=0
 INCLUDE_OLLAMA=0
 INCLUDE_OMARCHY=0
+INCLUDE_KDE=0
 NO_APPS=0
 
 for arg in "$@"; do
@@ -26,6 +27,9 @@ for arg in "$@"; do
   --omarchy)
     INCLUDE_OMARCHY=1
     ;;
+  --kde)
+    INCLUDE_KDE=1
+    ;;
   --no-apps)
     NO_APPS=1
     ;;
@@ -37,6 +41,7 @@ for arg in "$@"; do
     echo "      --ollama       Stow ONLY the ollama quadlet (bee); conflicts with --containers"
     echo "      --omarchy      Stow Omarchy desktop overrides (eric.agents, hypr/personal.lua, omarchy-agent.desktop),"
     echo "                     skip brew/Flatpak/GNOME, and install Brewfile CLI tools via omarchy-pkg-add unless --no-apps"
+    echo "      --kde          Stow bee-desktop KDE overrides (Kgaps maximized-window margins) and configure kwinrc"
     echo "      --no-apps      Skip installing CLI tools, packages, and apps (only stow symlinks)"
     echo "  -h, --help         Show this help message"
     exit 0
@@ -401,6 +406,19 @@ if [ "$INCLUDE_OMARCHY" -eq 1 ]; then
   fi
 else
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME" omarchy-desktop >/dev/null 2>&1 || true
+fi
+
+# KDE Plasma desktop overrides for bee (opt-in via --kde)
+if [ "$INCLUDE_KDE" -eq 1 ]; then
+  echo "[ 🖥️  Stowing KDE desktop overrides (--kde)... ]"
+  mkdir -p "$HOME/.local/share/kwin/scripts"
+  touch "$HOME/.local/share/kwin/scripts/.stow-keep"
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME" bee-desktop
+  rm -f "$HOME/.local/share/kwin/scripts/.stow-keep"
+  # Register Kgaps script + kwinrc settings (10px gaps, parity with dell gaps_out)
+  "$SCRIPT_DIR/bee-desktop/install.sh"
+else
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME" bee-desktop >/dev/null 2>&1 || true
 fi
 
 # =========================================================
