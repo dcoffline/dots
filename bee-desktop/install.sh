@@ -6,7 +6,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ENV="DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus"
+ENV="DBUS_SESSION_BUS_ADDRESS=unix:path=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus"
 
 echo "[ bee-desktop ] registering Kgaps KWin script (stowed files)"
 env $ENV kpackagetool6 --type=KWin/Script -u "$SCRIPT_DIR/.local/share/kwin/scripts/kgaps" 2>/dev/null \
