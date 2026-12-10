@@ -12,6 +12,7 @@ set -a
 [ -f "$HOME/.config/environment.d/envvars.conf" ] &&
   source "$HOME/.config/environment.d/envvars.conf"
 set +a
+export LANG="${LANG:-C.UTF-8}"
 [ -n "${EDITOR:-}" ] && export SUDO_EDITOR="$EDITOR"
 
 # Load functions (provides cleanpath for path.bash)
