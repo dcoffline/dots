@@ -20,6 +20,13 @@ o.bind("SUPER + SHIFT + ALT + K", "Tmux keybindings", "omarchy-menu-tmux-keybind
 o.rebind("SUPER + ALT + L", "Cycle workspace layout", "omarchy-hyprland-workspace-layout-toggle")
 o.bind("SUPER + SHIFT + ALT + L", "Cycle workspace layout back", "omarchy-hyprland-workspace-layout-toggle back")
 
+-- Switch one workspace left / right on the current monitor
+o.bind("SUPER + BRACKETLEFT", "Workspace left", hl.dsp.focus({ workspace = "r-1" }))
+o.bind("SUPER + BRACKETRIGHT", "Workspace right", hl.dsp.focus({ workspace = "r+1" }))
+
+-- Replace CTRL+ALT+DELETE (was: Close all windows) with session logout
+o.rebind("CTRL + ALT + DELETE", "Log out", "omarchy-system logout")
+
 -- Default agent launcher (supports user-space custom agents like athena)
 o.rebind("SUPER + SHIFT + A", "Agent", "omarchy-agent-user --pick")
 
@@ -39,7 +46,6 @@ end)
 -- OmaControl state (e.g. fresh VMs) get the same keys. On machines where
 -- OmaControl manages bindings, these match its bindings.added entries.
 o.bind("SUPER + SHIFT + SLASH", "Passwords (Bitwarden)", "uwsm-app -- bitwarden-desktop")
-o.bind("SUPER + SHIFT + A", "Agent", "omarchy-agent-user --pick")
 o.bind("SUPER + SHIFT + ALT + A", "Antigravity", "omarchy-launch-tui --app-id=org.omarchy.agent /usr/bin/agy --dangerously-skip-permissions")
 o.bind("SUPER + SHIFT + CTRL + A", "MiniMax Code", "omarchy-launch-tui --app-id=org.omarchy.agent $HOME/.local/bin/mcode")
 o.bind("SUPER + CTRL + A", "Sound (OmaControl)", "omarchy-shell omacontrol showPage audio")
@@ -47,7 +53,7 @@ o.bind("SUPER + CTRL + B", "Bluetooth (OmaControl)", "omarchy-shell omacontrol s
 o.bind("SUPER + CTRL + D", "Displays (OmaControl)", "omarchy-shell omacontrol showPage displays")
 o.bind("SUPER + CTRL + N", "Network (OmaControl)", "omarchy-shell omacontrol showPage network")
 o.bind("SUPER + CTRL + P", "Power (OmaControl)", "omarchy-shell omacontrol showPage power")
-o.bind("SUPER + CTRL + U", "Plugins (OmaControl)", "omarchy-shell omacontrol showPage plugins")
+o.bind("SUPER + CTRL + U", "Plugin Manager", "omarchy-shell shell toggle io.github.juancasanueva.plugin-manager '{}'")
 o.bind("SUPER + CTRL + K", "Keybindings (OmaControl)", "omarchy-shell omacontrol showPage bindings")
 o.bind("SUPER + CTRL + ALT + W", "Weather (Linecast)", "omarchy-shell ashuttl.linecast toggle")
 o.bind("SUPER + CTRL + I", "Immich Background", "omarchy-shell shell toggle io.github.depodra.omarchy-immich-background '{}'")
