@@ -434,8 +434,8 @@ elif [ "$INCLUDE_OMARCHY" -eq 1 ]; then
     git git-crypt github-cli glab go htop imagemagick jq kew lazydocker lf
     make micro miniupnpc mpv neovim newsboat nodejs numactl php pkgconf
     pnpm poppler portaudio python-pipx rclone resvg ripgrep rust scrcpy
-    shellcheck sops starship stow stress-ng sysstat tealdeer television
-    trash-cli ugrep which wol yazi yq yt-dlp zoxide
+    shellcheck sops starship stow stress-ng sysstat television trash-cli 
+    ugrep which wol yazi yq yt-dlp zoxide
   )
   if command -v omarchy-pkg-add >/dev/null 2>&1; then
     omarchy-pkg-add "${OMARCHY_CLI_PACKAGES[@]}"
