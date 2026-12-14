@@ -20,9 +20,44 @@ o.bind("SUPER + SHIFT + ALT + K", "Tmux keybindings", "omarchy-menu-tmux-keybind
 o.rebind("SUPER + ALT + L", "Cycle workspace layout", "omarchy-hyprland-workspace-layout-toggle")
 o.bind("SUPER + SHIFT + ALT + L", "Cycle workspace layout back", "omarchy-hyprland-workspace-layout-toggle back")
 
--- Switch one workspace left / right on the current monitor
-o.bind("SUPER + BRACKETLEFT", "Workspace left", hl.dsp.focus({ workspace = "r-1" }))
-o.bind("SUPER + BRACKETRIGHT", "Workspace right", hl.dsp.focus({ workspace = "r+1" }))
+-- Step one workspace slot left/right on the focused monitor (1-10, including empty).
+do
+  local slots = o.workspaces.slots or 10
+  local focus_slot, move_slot = {}, {}
+  for s = 1, slots do
+    focus_slot[s] = o.workspaces.focus(s)
+    move_slot[s] = o.workspaces.move_window(s)
+  end
+
+  local function adjacent_slot(delta)
+    local ws = hl.get_active_workspace()
+    if not ws or ws.special or ws.id <= 0 then
+      return nil
+    end
+    local target = ((ws.id - 1) % slots) + 1 + delta
+    if target < 1 or target > slots then
+      return nil
+    end
+    return target
+  end
+
+  o.bind("SUPER + code:34", "Previous workspace", function()
+    local target = adjacent_slot(-1)
+    if target then focus_slot[target]() end
+  end)
+  o.bind("SUPER + code:35", "Next workspace", function()
+    local target = adjacent_slot(1)
+    if target then focus_slot[target]() end
+  end)
+  o.bind("SUPER + SHIFT + code:34", "Move window to previous workspace", function()
+    local target = adjacent_slot(-1)
+    if target then move_slot[target]() end
+  end)
+  o.bind("SUPER + SHIFT + code:35", "Move window to next workspace", function()
+    local target = adjacent_slot(1)
+    if target then move_slot[target]() end
+  end)
+end
 
 -- Replace CTRL+ALT+DELETE (was: Close all windows) with session logout
 o.rebind("CTRL + ALT + DELETE", "Log out", "omarchy-system logout")
