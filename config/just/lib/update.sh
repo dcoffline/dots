@@ -143,7 +143,7 @@ if [ "$ENV_TYPE" = "container" ]; then
   git pull --rebase --autostash -X ours && git push origin main || echo "⚠️ Warning: Could not push updates to GitHub."
 
   echo "[ Starting Immutable Host Update... ]"
-  distrobox-host-exec sudo ujust update
+  distrobox-host-exec sh -c "if command -v ujust >/dev/null 2>&1; then sudo ujust update; else echo '[ ujust not found - falling back to bootc upgrade ]'; sudo bootc upgrade; fi"
 
 elif [ "$ENV_TYPE" = "immutable" ]; then
   if [ "${IS_MAC:-0}" -eq 1 ]; then
@@ -190,7 +190,12 @@ elif [ "$ENV_TYPE" = "immutable" ]; then
     git commit -m "System snapshot: $(date +'%Y-%m-%d')" || true
     git pull --rebase --autostash -X ours && git push origin main || echo "⚠️ Warning: Git push failed."
     echo "[ Starting Immutable Host Update... ]"
-    sudo ujust update
+    if command -v ujust >/dev/null 2>&1; then
+      sudo ujust update
+    else
+      echo "[ ujust not found - falling back to bootc upgrade ]"
+      sudo bootc upgrade
+    fi
   fi
 
 elif command -v omarchy-update >/dev/null 2>&1; then
