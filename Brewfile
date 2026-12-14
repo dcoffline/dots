@@ -2,27 +2,26 @@ tap "achannarasappa/tap", "https://github.com/achannarasappa/tap.git", trusted: 
 tap "bjarneo/cliamp"
 tap "browsh-org/browsh", trusted: true
 tap "jotta/cli", trusted: true
-tap "lizardbyte/homebrew", "https://github.com/LizardByte/homebrew-homebrew", trusted: true
+tap "lizardbyte/homebrew", trusted: true
 tap "macos-fuse-t/cask", trusted: true
 tap "nikitabobko/tap", trusted: true
-tap "peteonrails/voxtype", trusted: { casks: ["voxtype"] }
+tap "peteonrails/voxtype"
 tap "samtay/tui", trusted: true
+tap "tranvuongquocdat/sidescreen"
 tap "ublue-os/tap", trusted: true
 tap "valkyrie00/bbrew", trusted: true
 # Simple, modern, secure file encryption
 brew "age"
-# Generic library support script
-brew "libtool"
+# All-in-one AI-Powered CLI Chat & Copilot
+brew "aichat"
 # Aquarium animation in ASCII art
 brew "asciiquarium"
 # Core application library for C
 brew "glib"
 # Improved shell history for zsh, bash, fish and nushell
-brew "atuin"
+brew "atuin", restart_service: :changed
 # Tool for generating GNU Standards-compliant Makefiles
 brew "automake"
-# Service Discovery for Linux using mDNS/DNS-SD
-brew "avahi"
 # JPEG image codec that aids compression and decompression
 brew "jpeg-turbo"
 # TIFF library and utilities
@@ -37,18 +36,18 @@ brew "bat"
 brew "boost"
 # Resource monitor. C++ version and continuation of bashtop and bpytop
 brew "btop"
-# Server and user space API to deal with multimedia pipelines
-brew "pipewire"
+# Cross-platform library for audio I/O
+brew "portaudio"
 # Console-based Audio Visualizer for ALSA
 brew "cava"
 # Versatile and fast Unicode/ASCII/ANSI graphics renderer
 brew "chafa"
-# Cross-platform make
-brew "cmake"
 # Console Matrix
 brew "cmatrix"
 # Load/unload environment variables based on $PWD
 brew "direnv"
+# Utility to configure multi-display resolutions and arrangements
+brew "displayplacer"
 # Linux utility to get information on filesystems, like df but better
 brew "dysk"
 # Modern, maintained replacement for ls
@@ -63,12 +62,18 @@ brew "ffmpeg"
 brew "ffmpegthumbnailer"
 # Tool to install, manage and use Progressive Web Apps in Mozilla Firefox
 brew "firefoxpwa"
-# Fast, lightweight and minimalistic Wayland terminal emulator
-brew "foot"
+# X11 implementation of the Remote Desktop Protocol (RDP)
+brew "freerdp"
+# Generic library support script
+brew "libtool"
+# Command-line fuzzy finder written in Go
+brew "fzf"
 # GNU compiler collection
 brew "gcc"
 # GitHub command-line tool
 brew "gh"
+# Interpreter for PostScript and PDF
+brew "ghostscript"
 # Distributed revision control system
 brew "git"
 # Enable transparent encryption/decryption of files in a git repo
@@ -79,14 +84,20 @@ brew "glab"
 brew "gnu-which"
 # Open source programming language to build simple/reliable/efficient software
 brew "go"
+# GTK+ documentation tool
+brew "gtk-doc"
 # Program providing model for GNU coding standards and practices
 brew "hello"
 # Improved top (interactive process viewer)
 brew "htop"
+# Website copier/offline browser
+brew "httrack"
 # Tools and libraries to manipulate images in select formats
 brew "imagemagick"
 # Lightweight and flexible command-line JSON processor
 brew "jq"
+# Handy way to save and run project-specific commands
+brew "just"
 # Command-line music player
 brew "kew"
 # Lazier way to manage everything docker
@@ -111,12 +122,12 @@ brew "mpv"
 brew "multitail"
 # Ambitious Vim-fork focused on extensibility and agility
 brew "neovim"
+# POSIX *nix fetch script using Nerdfonts
+brew "nerdfetch"
 # RSS/Atom feed reader for text terminals
 brew "newsboat"
 # Open-source, cross-platform JavaScript runtime environment
 brew "node"
-# NUMA support for Linux
-brew "numactl"
 # General-purpose scripting language
 brew "php"
 # Execute binaries from Python packages in isolated environments
@@ -127,8 +138,6 @@ brew "pkgconf"
 brew "podman-tui"
 # PDF rendering library (based on the xpdf-3.0 code base)
 brew "poppler"
-# Cross-platform library for audio I/O
-brew "portaudio"
 # Interpreted, interactive, object-oriented programming language
 brew "python@3.12"
 # Rsync for cloud storage
@@ -153,18 +162,24 @@ brew "starship"
 brew "stow"
 # Stress test a computer system in various selectable ways
 brew "stress-ng"
-# Performance monitoring tools for Linux
-brew "sysstat"
 # Very fast implementation of tldr in Rust
 brew "tealdeer"
 # General purpose fuzzy finder TUI
 brew "television"
+# Terminal multiplexer
+brew "tmux"
+# CLI tool that moves files or folder to the trash
+brew "trash"
 # Command-line interface to the freedesktop.org trashcan
 brew "trash-cli"
+# Display directories as trees (with optional color/HTML output)
+brew "tree"
 # Ultra fast grep with query UI, fuzzy search, archive search, and more
 brew "ugrep"
 # Sends magic packets to wake up network-devices
 brew "wakeonlan"
+# Internet file retriever
+brew "wget"
 # Port of OpenAI's Whisper model in C/C++
 brew "whisper.cpp"
 # Blazing fast terminal file manager written in Rust, based on async I/O
@@ -173,18 +188,26 @@ brew "yazi"
 brew "yq"
 # Shell extension to navigate your filesystem faster
 brew "zoxide"
+# Terminal stock ticker with live updates and position tracking
+brew "achannarasappa/tap/ticker"
 # A retro terminal music player inspired by Winamp 2.x
 brew "bjarneo/cliamp/cliamp", trusted: true
 # The modern, text-based browser
 brew "browsh-org/browsh/browsh", trusted: true
+# Jottacloud CLI
+brew "jotta/cli/jotta-cli"
 # Self-hosted game stream host for Moonlight
 brew "lizardbyte/homebrew/sunshine", pin: true, trusted: true
+# Tetris in your terminal
+brew "samtay/tui/tetris"
 # Modern TUI for managing Homebrew packages and casks on macOS and Linux
 brew "valkyrie00/bbrew/bbrew", trusted: true
+# AeroSpace is an i3-like tiling window manager for macOS
+cask "nikitabobko/tap/aerospace"
 # Android SDK component
 cask "android-platform-tools"
-# Agent orchestration platform
-cask "ublue-os/tap/antigravity-linux", trusted: true
+# Display management tool
+cask "betterdisplay"
 # 0xProto patched with Nerd Fonts developer icons
 cask "font-0xproto-nerd-font"
 # IBM Plex Mono patched with Nerd Fonts developer icons
@@ -211,8 +234,31 @@ cask "font-source-code-pro"
 cask "font-symbols-only-nerd-font"
 # Ubuntu patched with Nerd Fonts developer icons
 cask "font-ubuntu-nerd-font"
+# Terminal emulator that uses platform-native UI and GPU acceleration
+cask "ghostty"
 # GPU-based terminal emulator
 cask "kitty"
+# File system integration
+cask "macfuse"
+# Use an Android tablet as a low-latency second display over USB or WiFi
+cask "tranvuongquocdat/sidescreen/sidescreen", trusted: true
+# Push-to-talk voice-to-text
+cask "peteonrails/voxtype/voxtype", trusted: true
 go "github.com/gokcehan/lf"
+cargo "atuin"
+cargo "bat"
+cargo "cargo-binstall"
+cargo "dysk"
+cargo "eza"
+cargo "fd-find"
+cargo "linutil_tui"
+cargo "ripgrep"
+cargo "starship"
+cargo "tealdeer"
+cargo "television"
+cargo "yazi-build"
+cargo "yazi-cli"
+cargo "yazi-fm"
+cargo "zoxide"
 npm "@google/gemini-cli"
 npm "pnpm"
