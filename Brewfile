@@ -61,12 +61,14 @@ brew "ffmpeg"
 brew "ffmpegthumbnailer"
 # Tool to install, manage and use Progressive Web Apps in Mozilla Firefox
 brew "firefoxpwa"
-# Fast, lightweight and minimalistic Wayland terminal emulator
-brew "foot"
+# Command-line fuzzy finder written in Go
+brew "fzf"
 # GNU compiler collection
 brew "gcc"
 # GitHub command-line tool
 brew "gh"
+# Interpreter for PostScript and PDF
+brew "ghostscript"
 # Distributed revision control system
 brew "git"
 # Enable transparent encryption/decryption of files in a git repo
@@ -85,10 +87,14 @@ brew "htop"
 brew "imagemagick"
 # Lightweight and flexible command-line JSON processor
 brew "jq"
+# Handy way to save and run project-specific commands
+brew "just"
 # Command-line music player
 brew "kew"
 # Lazier way to manage everything docker
 brew "lazydocker"
+# Simple terminal UI for git commands
+brew "lazygit"
 # Terminal file manager
 brew "lf"
 # Ayatana Application Indicators Shared Library
@@ -129,6 +135,8 @@ brew "poppler"
 brew "portaudio"
 # Interpreted, interactive, object-oriented programming language
 brew "python@3.12"
+# Unofficial Bitwarden CLI client
+brew "rbw"
 # Rsync for cloud storage
 brew "rclone"
 # SVG rendering tool and library
@@ -161,6 +169,8 @@ brew "television"
 brew "trash-cli"
 # Ultra fast grep with query UI, fuzzy search, archive search, and more
 brew "ugrep"
+# Extraction utility for .zip compressed archives
+brew "unzip"
 # Sends magic packets to wake up network-devices
 brew "wakeonlan"
 # Port of OpenAI's Whisper model in C/C++
@@ -182,7 +192,7 @@ brew "valkyrie00/bbrew/bbrew", trusted: true
 # Android SDK component
 cask "android-platform-tools"
 # Agent orchestration platform
-cask "ublue-os/tap/antigravity-linux", trusted: true
+cask "ublue-os/tap/antigravity-linux"
 # 0xProto patched with Nerd Fonts developer icons
 cask "font-0xproto-nerd-font"
 # IBM Plex Mono patched with Nerd Fonts developer icons
@@ -211,6 +221,5 @@ cask "font-symbols-only-nerd-font"
 cask "font-ubuntu-nerd-font"
 # GPU-based terminal emulator
 cask "kitty"
-go "github.com/gokcehan/lf"
 npm "@google/gemini-cli"
 npm "pnpm"
