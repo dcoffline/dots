@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Fetch a random SFW Wallhaven wallpaper matched to the active Omarchy theme."""
+
+import argparse
+import json
+import math
+import os
+import random
+import re
+import shlex
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+SEARCH_FILE = Path.home() / "Pictures/Wallpapers/wallhaven-search.txt"
+THEME_COLORS = Path.home() / ".local/state/omarchy/current/theme/colors.toml"
+CACHE_DIR = Path.home() / ".cache/wallhaven"
+HISTORY_FILE = CACHE_DIR / "history.txt"
+KEEP_IMAGES = 5
+HISTORY_LIMIT = 30
+
+FALLBACK_TERMS = [
+    "landscape", "mountains", "forest", "snow", "ocean", "beach",
+    "river", "lake", "waterfall", "cityscape", "skyline", "sunset",
+    "night", "space", "stars", "moon", "tokyo", "new york", "paris",
+]
+
+# Official Wallhaven API `colors` palette (only these 29 hex values are accepted).
+WALLHAVEN_PALETTE = [
+    "660000", "990000", "cc0000", "cc3333", "ea4c88",
+    "993399", "663399", "333399", "0066cc", "0099cc",
+    "66cccc", "77cc33", "669900", "336600", "666600",
+    "999900", "cccc33", "ffff00", "ffcc33", "ff9900",
+    "ff6600", "cc6633", "996633", "663300", "000000",
+    "999999", "cccccc", "ffffff", "424153",
+]
+
+
+def hex_to_rgb(h: str) -> tuple[int, int, int]:
+    h = h.lstrip("#").strip()
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def perceptual_dist(c1: tuple[int, int, int], c2: tuple[int, int, int]) -> float:
+    rmean = (c1[0] + c2[0]) / 2.0
+    dr = c1[0] - c2[0]
+    dg = c1[1] - c2[1]
+    db = c1[2] - c2[2]
+    return math.sqrt(
+        (2.0 + rmean / 256.0) * dr * dr
+        + 4.0 * dg * dg
+        + (2.0 + (255.0 - rmean) / 256.0) * db * db
+    )
+
+
+NEUTRAL_PALETTE = {"000000", "999999", "cccccc", "ffffff"}
+
+
+def rgb_saturation(rgb: tuple[int, int, int]) -> float:
+    mx, mn = max(rgb), min(rgb)
+    return 0.0 if mx == 0 else (mx - mn) / mx
+
+
+def nearest_wallhaven_color(hex_color: str, prefer_chromatic: bool = False) -> str:
+    rgb = hex_to_rgb(hex_color)
+    candidates = WALLHAVEN_PALETTE
+    if prefer_chromatic and rgb_saturation(rgb) >= 0.18:
+        candidates = [c for c in WALLHAVEN_PALETTE if c not in NEUTRAL_PALETTE]
+    return min(candidates, key=lambda p: perceptual_dist(rgb, hex_to_rgb(p)))
+
+
+def read_theme_colors() -> list[str]:
+    if not THEME_COLORS.is_file():
+        return []
+    text = THEME_COLORS.read_text(errors="ignore")
+    found: dict[str, str] = {}
+    for key in ("accent", "background", "blue", "cyan"):
+        m = re.search(rf'^\s*{key}\s*=\s*"#?([0-9a-fA-F]{{6}})"', text, re.M)
+        if m:
+            found[key] = m.group(1).lower()
+    mapped: list[str] = []
+    if "accent" in found:
+        mapped.append(nearest_wallhaven_color(found["accent"], prefer_chromatic=True))
+    if "background" in found:
+        bg = nearest_wallhaven_color(found["background"], prefer_chromatic=False)
+        if bg not in mapped:
+            mapped.append(bg)
+    return mapped
+
+
+def load_terms() -> list[str]:
+    try:
+        if SEARCH_FILE.is_file():
+            raw = SEARCH_FILE.read_text(errors="ignore").strip()
+            terms = [t.strip() for t in shlex.split(raw) if t.strip()]
+            if terms:
+                return terms
+    except Exception:
+        pass
+    return list(FALLBACK_TERMS)
+
+
+def load_history() -> list[str]:
+    if not HISTORY_FILE.is_file():
+        return []
+    return [line.strip() for line in HISTORY_FILE.read_text().splitlines() if line.strip()]
+
+
+def save_history(ids: list[str]) -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    HISTORY_FILE.write_text("\n".join(ids[-HISTORY_LIMIT:]) + "\n")
+
+
+def api_search(query: str, color: str | None) -> list[dict]:
+    params = {
+        "q": query,
+        "categories": "100",  # General only
+        "purity": "100",      # SFW only
+        "sorting": "random",
+        "atleast": "2560x1440",
+        "ratios": "16x9,16x10,21x9",
+    }
+    if color:
+        params["colors"] = color
+    url = "https://wallhaven.cc/api/v1/search?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "omarchy-wallhaven-next/1.0"})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+    return payload.get("data") or []
+
+
+def download_image(url: str, dest: Path) -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(dest.suffix + ".tmp")
+    req = urllib.request.Request(url, headers={"User-Agent": "omarchy-wallhaven-next/1.0"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        tmp.write_bytes(resp.read())
+    tmp.replace(dest)
+
+
+def prune_cache(keep: Path) -> None:
+    imgs = sorted(
+        (p for p in CACHE_DIR.glob("wallhaven-*") if p.is_file() and not p.name.endswith(".tmp")),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    kept = 0
+    for p in imgs:
+        if p == keep:
+            kept += 1
+            continue
+        if kept < KEEP_IMAGES:
+            kept += 1
+        else:
+            p.unlink(missing_ok=True)
+
+
+def notify(title: str, body: str, urgency: str = "low") -> None:
+    subprocess.run(
+        ["notify-send", "-u", urgency, "-t", "3500", title, body],
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Set a random theme-matched Wallhaven wallpaper")
+    ap.add_argument("--query", help="Override random term with a specific Wallhaven query")
+    ap.add_argument("--no-color", action="store_true", help="Skip theme color matching")
+    ap.add_argument("--notify", action="store_true", help="Send a desktop notification")
+    args = ap.parse_args()
+
+    terms = [args.query] if args.query else load_terms()
+    random.shuffle(terms)
+    theme_colors = [] if args.no_color else read_theme_colors()
+    history = load_history()
+    seen = set(history)
+
+    chosen = None
+    chosen_term = ""
+    chosen_color = None
+
+    # Try up to 3 random terms, preferring theme colors before uncolored fallback.
+    for term in terms[:3]:
+        attempts: list[str | None] = list(theme_colors) + [None]
+        for color in attempts:
+            try:
+                results = api_search(term, color)
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                if args.notify:
+                    notify("Wallhaven", f"Network error: {exc}", urgency="normal")
+                print(f"Wallhaven network error: {exc}", file=sys.stderr)
+                return 0 if not args.notify else 1
+            fresh = [r for r in results if r.get("id") not in seen and r.get("path")]
+            pool = fresh or [r for r in results if r.get("path")]
+            if pool:
+                chosen = random.choice(pool)
+                chosen_term = term
+                chosen_color = color
+                break
+        if chosen:
+            break
+
+    if not chosen:
+        if args.notify:
+            notify("Wallhaven", "No matching wallpapers found right now.", urgency="normal")
+        print("No matching wallpapers found.", file=sys.stderr)
+        return 1
+
+    img_url = chosen["path"]
+    wid = chosen["id"]
+    ext = Path(urllib.parse.urlparse(img_url).path).suffix or ".jpg"
+    dest = CACHE_DIR / f"wallhaven-{wid}{ext}"
+
+    try:
+        download_image(img_url, dest)
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        if args.notify:
+            notify("Wallhaven", f"Download failed: {exc}", urgency="normal")
+        print(f"Download failed: {exc}", file=sys.stderr)
+        return 1
+
+    res = subprocess.run(["omarchy", "theme", "bg", "set", str(dest)], check=False)
+    if res.returncode != 0:
+        if args.notify:
+            notify("Wallhaven", "Failed to apply wallpaper via omarchy theme bg set", urgency="normal")
+        return res.returncode
+
+    history.append(wid)
+    save_history(history)
+    prune_cache(dest)
+
+    color_note = f" · #{chosen_color}" if chosen_color else ""
+    summary = f"{chosen_term}{color_note} ({wid})"
+    print(f"Applied {dest} [{summary}]")
+    if args.notify:
+        notify("Wallhaven", summary)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -10,7 +10,8 @@ PID_DIR="$HOME/.config/rclone/pid"
 OS_TYPE="$(uname -s)"
 RCLONE="$(resolve_rclone_bin)"
 
-# 1. OS-Specific Setup (Caches & Pre-flight checks)
+# 1. OS-Specific Setup (Caches, memory profile, & Pre-flight checks)
+LOW_MEM_LINUX=0
 if [[ "$OS_TYPE" == "Darwin" ]]; then
   echo "[ macOS Detected - Running Mac Rclone Routine ]"
   CACHE_DIR="$HOME/Library/Caches/rclone"
@@ -31,14 +32,30 @@ else
   else
     CACHE_DIR="$HOME/.cache/rclone_cache"
   fi
+
+  # Detect <=8 GiB Linux hosts (MemTotal <= 9 GiB catches 8 GiB with iGPU reserve)
+  mem_total_kib=$(awk '$1 == "MemTotal:" { print $2; exit }' /proc/meminfo 2>/dev/null || echo 0)
+  if [[ "$mem_total_kib" =~ ^[0-9]+$ ]] && (( mem_total_kib > 0 && mem_total_kib <= 9437184 )); then
+    LOW_MEM_LINUX=1
+    export GOGC="${GOGC:-50}"
+    export GOMEMLIMIT="${GOMEMLIMIT:-64MiB}"
+    echo "[ Low-memory Linux host detected (${mem_total_kib} KiB) - applying lean rclone profile ]"
+  else
+    export GOGC="${GOGC:-50}"
+  fi
 fi
 
 # 2. Define COMMON_FLAGS
+VFS_CHUNK_SIZE="64M"
+if (( LOW_MEM_LINUX == 1 )); then
+  VFS_CHUNK_SIZE="16M"
+fi
+
 COMMON_FLAGS=(
   --vfs-cache-mode full
   --cache-dir "$CACHE_DIR"
   --drive-import-formats docx,xlsx,pptx
-  --vfs-read-chunk-size=64M
+  --vfs-read-chunk-size="$VFS_CHUNK_SIZE"
   --vfs-cache-max-size=10G
   --vfs-cache-max-age=720h
   --log-file "$LOGFILE"
@@ -56,15 +73,26 @@ COMMON_FLAGS=(
 
 if [[ "$OS_TYPE" != "Darwin" ]]; then
   # Append Linux-specific flags
+  # With --vfs-cache-mode full, reads are already buffered via the VFS disk cache,
+  # so a large per-file RAM --buffer-size is redundant and spikes memory usage.
   COMMON_FLAGS+=(
     --allow-other
     --umask 002
     --dir-perms 775
     --file-perms 664
-    --vfs-read-chunk-size-limit off
     --vfs-cache-min-free-space=20G
-    --buffer-size 64M
   )
+  if (( LOW_MEM_LINUX == 1 )); then
+    COMMON_FLAGS+=(
+      --vfs-read-chunk-size-limit=128M
+      --buffer-size 0
+    )
+  else
+    COMMON_FLAGS+=(
+      --vfs-read-chunk-size-limit off
+      --buffer-size 16M
+    )
+  fi
 fi
 
 # 3. Preparation
@@ -100,7 +128,11 @@ for remote in "${RCLONE_REMOTES[@]}"; do
       EXTRA_FLAGS+=( --webdav-url "http://127.0.0.1:8088/remote.php/dav/files/eric" )
     fi
   else
-    EXTRA_FLAGS=( --dir-cache-time 72h )
+    if (( LOW_MEM_LINUX == 1 )); then
+      EXTRA_FLAGS=( --dir-cache-time 1h )
+    else
+      EXTRA_FLAGS=( --dir-cache-time 72h )
+    fi
   fi
 
   if [[ "$OS_TYPE" == "Darwin" ]]; then

@@ -1,0 +1,8 @@
+[Unit]
+Description=Fetch and apply a random theme-matched Wallhaven wallpaper
+After=graphical-session.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/omarchy-wallhaven-next

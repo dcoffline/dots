@@ -15,6 +15,13 @@ RCLONE_REMOTES=(
   AllDebrid
 )
 
+# Optional per-host override (untracked by stow/dots), e.g.:
+#   RCLONE_REMOTES=(Nextcloud)
+if [ -f "$HOME/.config/rclone/remotes.local" ]; then
+  # shellcheck disable=SC1091
+  source "$HOME/.config/rclone/remotes.local"
+fi
+
 # Resolve canonical path to the dotfiles repository
 resolve_dots_dir() {
   local raw="${DOTS:-$HOME/src/dots}"

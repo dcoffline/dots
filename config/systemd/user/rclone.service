@@ -8,6 +8,7 @@ RequiresMountsFor=%h/.mnt/2T
 Type=oneshot
 RemainAfterExit=yes
 Environment="PATH=%h/.local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="GOGC=50"
 ExecStart=/usr/bin/env just mount
 ExecStop=/usr/bin/env just unmount
 Restart=on-failure

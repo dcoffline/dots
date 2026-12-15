@@ -88,8 +88,202 @@ o.bind("SUPER + CTRL + B", "Bluetooth (OmaControl)", "omarchy-shell omacontrol s
 o.bind("SUPER + CTRL + D", "Displays (OmaControl)", "omarchy-shell omacontrol showPage displays")
 o.bind("SUPER + CTRL + N", "Network (OmaControl)", "omarchy-shell omacontrol showPage network")
 o.bind("SUPER + CTRL + P", "Power (OmaControl)", "omarchy-shell omacontrol showPage power")
-o.bind("SUPER + CTRL + U", "Plugin Manager", "omarchy-shell shell toggle io.github.juancasanueva.plugin-manager '{}'")
 o.bind("SUPER + CTRL + K", "Keybindings (OmaControl)", "omarchy-shell omacontrol showPage bindings")
-o.bind("SUPER + CTRL + ALT + W", "Weather (Linecast)", "omarchy-shell ashuttl.linecast toggle")
-o.bind("SUPER + CTRL + I", "Immich Background", "omarchy-shell shell toggle io.github.depodra.omarchy-immich-background '{}'")
-o.bind("SUPER + CTRL + G", "Toggle keybind guide", "$HOME/.config/omarchy/plugins/io.github.ctl0v0.keybinding-guide/bin/keybinding-guide-toggle toggle")
+o.bind("SUPER + CTRL + M", "OmaControl", "omarchy-shell omacontrol toggle")
+o.bind("SUPER + CTRL + U", "Plugins (OmaControl)", "omarchy-shell omacontrol showPage plugins")
+o.bind("SUPER + CTRL + ALT + W", "Next Wallhaven wallpaper", "omarchy-wallhaven-next --notify")
+o.rebind("SUPER + SHIFT + G", "Google Hub", "omarchy-shell shell toggle omarchy-google-hub")
+
+-- Pure-Lua MRU Alt+Tab window switcher (Windows/macOS back-and-forth stack; 0 MiB RAM).
+-- Quick tap ping-pongs the last 2 windows across workspaces; holding Alt and tapping
+-- Tab / Shift+Tab walks deeper in MRU order without polluting the stack with skipped
+-- windows. Escape cancels back to the starting window. Leaves Super+Tab untouched.
+do
+  pcall(function()
+    if hl.get_current_submap() == "mru-alttab" then
+      hl.dispatch(hl.dsp.submap("reset"))
+    end
+  end)
+
+  if not rawget(_G, "__mru_alttab") then
+    local ALT_KEYS = { [64] = true, [108] = true } -- XKB Left Alt, Right Alt
+    local st = {
+      mru = {},       -- ordered list of window addresses, most-recent first
+      holding = false,
+      down = {},      -- held Alt keycodes
+      stack = {},     -- snapshotted addresses for current Alt+Tab session
+      idx = 1,
+      has_submap = false,
+    }
+    _G.__mru_alttab = st
+
+    local function promote(addr)
+      if not addr or addr == "" then return end
+      for i = #st.mru, 1, -1 do
+        if st.mru[i] == addr then
+          table.remove(st.mru, i)
+        end
+      end
+      table.insert(st.mru, 1, addr)
+    end
+
+    local function remove_addr(addr)
+      if not addr then return end
+      for i = #st.mru, 1, -1 do
+        if st.mru[i] == addr then
+          table.remove(st.mru, i)
+        end
+      end
+    end
+
+    local function is_eligible(w)
+      if not w or not w.address or not w.mapped or w.hidden then return false end
+      if w.workspace and w.workspace.special then return false end
+      return true
+    end
+
+    -- Seed MRU from Hyprland's native focus_history_id on config load/reload.
+    local function seed_mru()
+      local wins = hl.get_windows({ mapped = true }) or {}
+      local list = {}
+      for _, w in ipairs(wins) do
+        if is_eligible(w) then
+          list[#list + 1] = w
+        end
+      end
+      table.sort(list, function(a, b)
+        return (a.focus_history_id or 999999) < (b.focus_history_id or 999999)
+      end)
+      st.mru = {}
+      for _, w in ipairs(list) do
+        st.mru[#st.mru + 1] = w.address
+      end
+    end
+    seed_mru()
+
+    local function snapshot_stack()
+      local wins = hl.get_windows({ mapped = true }) or {}
+      local live = {}
+      local extras = {}
+      for _, w in ipairs(wins) do
+        if is_eligible(w) then
+          live[w.address] = w
+        end
+      end
+      local active = hl.get_active_window()
+      if active and is_eligible(active) then
+        promote(active.address)
+      end
+
+      local out = {}
+      local added = {}
+      for _, addr in ipairs(st.mru) do
+        if live[addr] and not added[addr] then
+          out[#out + 1] = addr
+          added[addr] = true
+        end
+      end
+      for addr, w in pairs(live) do
+        if not added[addr] then
+          extras[#extras + 1] = w
+        end
+      end
+      table.sort(extras, function(a, b)
+        return (a.focus_history_id or 999999) < (b.focus_history_id or 999999)
+      end)
+      for _, w in ipairs(extras) do
+        out[#out + 1] = w.address
+      end
+      return out
+    end
+
+    local function focus_addr(addr)
+      if not addr then return end
+      hl.dispatch(hl.dsp.focus({ window = "address:" .. addr }))
+      hl.dispatch(hl.dsp.window.bring_to_top())
+    end
+
+    local function finish(commit)
+      if not st.holding then return end
+      local target = commit and st.stack[st.idx] or st.stack[1]
+      st.holding = false
+      st.down = {}
+      if st.has_submap and hl.get_current_submap() == "mru-alttab" then
+        hl.dispatch(hl.dsp.submap("reset"))
+      end
+      if not commit and target then
+        focus_addr(target)
+      end
+      if target then
+        promote(target)
+      end
+      st.stack = {}
+      st.idx = 1
+    end
+
+    local function alt_still_down()
+      for _ in pairs(st.down) do return true end
+      local ok_l, dl = pcall(hl.is_key_down, 64)
+      local ok_r, dr = pcall(hl.is_key_down, 108)
+      return (ok_l and dl) or (ok_r and dr)
+    end
+
+    local function step(delta)
+      if not st.holding then
+        local stack = snapshot_stack()
+        if #stack < 2 then return end
+        st.stack = stack
+        st.idx = 1
+        st.holding = true
+        if st.has_submap and hl.get_current_submap() ~= "mru-alttab" then
+          hl.dispatch(hl.dsp.submap("mru-alttab"))
+        end
+      end
+      local n = #st.stack
+      if n < 2 then
+        finish(true)
+        return
+      end
+      st.idx = ((st.idx - 1 + delta) % n) + 1
+      focus_addr(st.stack[st.idx])
+      if not alt_still_down() then
+        finish(true)
+      end
+    end
+
+    hl.on("window.active", function(w)
+      if not st.holding and w and is_eligible(w) then
+        promote(w.address)
+      end
+    end)
+
+    hl.on("window.close", function(w)
+      if w and w.address then remove_addr(w.address) end
+    end)
+
+    hl.on("input.keyboard.key", function(keycode, _, keystate)
+      if ALT_KEYS[keycode] then
+        st.down[keycode] = keystate ~= 0 or nil
+        if keystate == 0 and st.holding and not alt_still_down() then
+          finish(true)
+        end
+      end
+    end)
+
+    -- Unbind Omarchy's default Alt+Tab bindings first (must happen before defining
+    -- the submap, because hl.unbind clears matching keys across submaps).
+    hl.unbind("ALT + TAB")
+    hl.unbind("ALT + SHIFT + TAB")
+    o.bind("ALT + TAB", "Switch to recent window (MRU)", function() step(1) end)
+    o.bind("ALT + SHIFT + TAB", "Switch to previous recent window (MRU)", function() step(-1) end)
+
+    local function bind_submap_keys()
+      hl.bind("ALT + TAB", function() step(1) end, { repeating = true, description = "MRU Alt+Tab: next recent window" })
+      hl.bind("ALT + SHIFT + TAB", function() step(-1) end, { repeating = true, description = "MRU Alt+Tab: previous recent window" })
+      hl.bind("ALT + ESCAPE", function() finish(false) end, { description = "MRU Alt+Tab: cancel" })
+      hl.bind("ESCAPE", function() finish(false) end, { description = "MRU Alt+Tab: cancel" })
+    end
+
+    st.has_submap = pcall(hl.define_submap, "mru-alttab", bind_submap_keys)
+  end
+end

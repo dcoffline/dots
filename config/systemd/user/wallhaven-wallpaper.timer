@@ -1,0 +1,10 @@
+[Unit]
+Description=Rotate Wallhaven wallpaper every hour
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=2m
+Persistent=false
+
+[Install]
+WantedBy=timers.target

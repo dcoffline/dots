@@ -13,11 +13,10 @@ country = "US"
 client_id = "c22fc84e0b744727b41f2ad660d65f2a"
 bitrate = 320
 
-[ytmusic]
+[plugins.ytmusic]
 # Chrome here uses GNOME Keyring (--password-store=gnome-libsecret).
 # Requires: sudo pacman -S python-secretstorage
 cookies_from = "chrome+gnomekeyring"
-enabled = true
 
 [downloads]
 directory = ""
