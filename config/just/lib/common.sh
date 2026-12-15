@@ -2,18 +2,27 @@
 # Shared helpers and constants for ~/.justfile modules.
 # Kept Bash 3.2-compatible so macOS stock /bin/bash works without issues.
 
+# Mount policy (approved 2025-12): fortress is the only host that mounts the
+# full remote list; every other host mounts Nextcloud only by default.
+# Per-host ~/.config/rclone/remotes.local still overrides (escape hatch).
 RCLONE_BASE_MOUNT="$HOME/.mnt/rclone"
-RCLONE_REMOTES=(
-  Archive
-  Backup
-  GDrive
-  Hematicom
-  Nextcloud
-  OneDrive
-  Timeline
-  RealDebrid
-  AllDebrid
-)
+_host="$(hostnamectl hostname 2>/dev/null || hostname 2>/dev/null || echo)"
+if [ "$_host" = "fortress" ]; then
+  RCLONE_REMOTES=(
+    Archive
+    Backup
+    GDrive
+    Hematicom
+    Nextcloud
+    OneDrive
+    Timeline
+    RealDebrid
+    AllDebrid
+  )
+else
+  RCLONE_REMOTES=(Nextcloud)
+fi
+unset _host
 
 # Optional per-host override (untracked by stow/dots), e.g.:
 #   RCLONE_REMOTES=(Nextcloud)
