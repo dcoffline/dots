@@ -262,6 +262,12 @@ fi
 # 3. APPLY DOTFILES WITH STOW
 # =========================================================
 echo "[ Applying dotfiles with Stow... ]"
+# Unfold if a previous stow -D folded ~/.config/systemd(/user) into the repo
+if [ -L "$HOME/.config/systemd" ] && is_link_to_dots "$HOME/.config/systemd"; then
+  rm -f "$HOME/.config/systemd"
+elif [ -L "$HOME/.config/systemd/user" ] && is_link_to_dots "$HOME/.config/systemd/user"; then
+  rm -f "$HOME/.config/systemd/user"
+fi
 mkdir -p "$HOME/.config/systemd/user" "$HOME/.local/bin" "$HOME/.local/lib" "$HOME/.local/share" "$HOME/.config/rclone"
 stow -d "$SCRIPT_DIR" --ignore='.DS_Store' --ignore='^\._' -R -t "$HOME" home
 
@@ -335,7 +341,13 @@ elif [ "$INCLUDE_OLLAMA" -eq 1 ]; then
   echo "[ 🦙 Stowing ollama quadlet only (--ollama)... ]"
   # bee runs nothing else — remove any fortress-set symlinks from a previous run
   [ -d "$HOME/.config/containers" ] && stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config/containers" containers >/dev/null 2>&1 || true
-  [ -d "$HOME/.config" ] && stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user >/dev/null 2>&1 || true
+  # Sentinel prevents `stow -D user` from refolding ~/.config/systemd(/user)
+  # into a single symlink to $DOTS/config/systemd when only `config` links remain.
+  if [ -d "$HOME/.config/systemd/user" ] && [ ! -L "$HOME/.config/systemd" ] && [ ! -L "$HOME/.config/systemd/user" ]; then
+    touch "$HOME/.config/systemd/user/.stow-keep"
+    stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user >/dev/null 2>&1 || true
+    rm -f "$HOME/.config/systemd/user/.stow-keep"
+  fi
   [ -d "$HOME/.local/share" ] && stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.local/share" share >/dev/null 2>&1 || true
   # If stow -D above folded systemd/ into a symlink to $DOTS/ollama, unfold it
   # before stowing into it (otherwise touch writes into the repo and stow aborts).
@@ -359,7 +371,13 @@ else
     stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$CT_SYSTEMD" ollama >/dev/null 2>&1 || true
   fi
   [ -d "$HOME/.config/containers" ] && stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config/containers" containers >/dev/null 2>&1 || true
-  [ -d "$HOME/.config" ] && stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user >/dev/null 2>&1 || true
+  # Sentinel prevents `stow -D user` from refolding ~/.config/systemd(/user)
+  # into a single symlink to $DOTS/config/systemd when only `config` links remain.
+  if [ -d "$HOME/.config/systemd/user" ] && [ ! -L "$HOME/.config/systemd" ] && [ ! -L "$HOME/.config/systemd/user" ]; then
+    touch "$HOME/.config/systemd/user/.stow-keep"
+    stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user >/dev/null 2>&1 || true
+    rm -f "$HOME/.config/systemd/user/.stow-keep"
+  fi
   # bare mode still stows the per-service .env files (old local-package behavior)
   stow_share_envs
   rmdir "$HOME/.config/containers/systemd" "$HOME/.config/containers/archive" 2>/dev/null || true

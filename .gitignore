@@ -61,3 +61,6 @@ config/sunshine/credentials/
 local/lib/python*/
 local/lib/*.so
 
+# Systemd enablement links (managed by systemctl --user enable, not stow)
+config/systemd/user/*.wants/
+
