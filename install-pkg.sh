@@ -17,80 +17,64 @@ GNOME_INI="config/dconf-backups/gnome-shell.ini"
 # =========================================================
 # HOST-SPECIFIC (Homebrew)
 # =========================================================
-if [ "$ENV_TYPE" = "immutable" ]; then
-  echo "[ Host-specific environment detected. Using Brewfile... ]"
+if [ "$ENV_TYPE" != "container" ]; then
   if command -v brew >/dev/null 2>&1; then
+    echo "[ Homebrew detected. Using Brewfile... ]"
     # Trust Brewfile taps to prevent trust prompts / warnings
-    brew trust achannarasappa/tap browsh-org/browsh jotta/cli lizardbyte/homebrew macos-fuse-t/cask nikitabobko/tap samtay/tui ublue-os/tap valkyrie00/bbrew 2>/dev/null || true
-    brew bundle --file="$DOTS/Brewfile"
-  else
-    echo "[ Homebrew not found; skipping Brewfile ]"
-  fi
-
-  # Jottacloud CLI for Linux (standalone static binary since Homebrew tap is macOS-only)
-  if [ "${IS_LINUX:-0}" -eq 1 ] && [ ! -f "$HOME/.local/bin/jotta-cli" ]; then
-    echo "[ Installing Jottacloud CLI standalone binary for Linux... ]"
-    TMP_JOTTA=$(mktemp -d)
-    if curl -fsSL "https://repo.jotta.cloud/archives/linux/amd64/jotta-cli-0.17.176206_linux_amd64.tar.gz" | tar -xz -C "$TMP_JOTTA"; then
-      install -m 755 "$TMP_JOTTA/usr/bin/jotta-cli" "$HOME/.local/bin/jotta-cli"
-      install -m 755 "$TMP_JOTTA/usr/bin/jottad" "$HOME/.local/bin/jottad"
+    BREW_TAPS=(achannarasappa/tap browsh-org/browsh lizardbyte/homebrew samtay/tui ublue-os/tap valkyrie00/bbrew)
+    if [ "${IS_MAC:-0}" -eq 1 ]; then
+      BREW_TAPS+=(jotta/cli macos-fuse-t/cask nikitabobko/tap)
     fi
-    rm -rf "$TMP_JOTTA"
+    brew trust "${BREW_TAPS[@]}" 2>/dev/null || true
+    brew bundle --file="$DOTS/Brewfile"
+  elif [ "$ENV_TYPE" = "immutable" ]; then
+    echo "[ Homebrew not found; skipping Brewfile ]"
   fi
 fi
 
+# Jottacloud CLI for Linux (standalone static binary; macOS uses Brewfile tap)
+if [ "${IS_LINUX:-0}" -eq 1 ] && [ ! -f "$HOME/.local/bin/jotta-cli" ]; then
+  echo "[ Installing Jottacloud CLI standalone binary for Linux... ]"
+  mkdir -p "$HOME/.local/bin"
+  TMP_JOTTA=$(mktemp -d)
+  if curl -fsSL "https://repo.jotta.cloud/archives/linux/amd64/jotta-cli-0.17.176206_linux_amd64.tar.gz" | tar -xz -C "$TMP_JOTTA"; then
+    install -m 755 "$TMP_JOTTA/usr/bin/jotta-cli" "$HOME/.local/bin/jotta-cli"
+    install -m 755 "$TMP_JOTTA/usr/bin/jottad" "$HOME/.local/bin/jottad"
+  fi
+  rm -rf "$TMP_JOTTA"
+fi
+
 # =========================================================
-# CONTAINER / MUTABLE
+# MUTABLE HOST FALLBACK (only when Homebrew is not installed)
 # =========================================================
-if [ "$ENV_TYPE" != "immutable" ]; then
+# Containers inherit the host's /home/linuxbrew/.linuxbrew/bin directly via $HOME.
+if [ "$ENV_TYPE" = "mutable" ] && ! command -v brew >/dev/null 2>&1; then
 
   # Fedora-based systems
   if command -v dnf >/dev/null 2>&1; then
     echo "[ Fedora-based system detected. Using DNF... ]"
-    if [ ! -f /etc/yum.repos.d/jotta-cli.repo ] && [ ! -f /etc/yum.repos.d/JottaCLI.repo ]; then
-      echo "[ Configuring Jottacloud CLI repository... ]"
-      sudo mkdir -p /etc/pki/rpm-gpg
-      TMP_GPG=$(mktemp -d)
-      gpg --homedir "$TMP_GPG" --import <(curl -fsSL https://repo.jotta.cloud/jotta.gpg) 2>/dev/null || true
-      gpg --homedir "$TMP_GPG" --armor --export | sudo tee /etc/pki/rpm-gpg/RPM-GPG-KEY-jotta >/dev/null 2>&1 || true
-      rm -rf "$TMP_GPG"
-      sudo rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-jotta 2>/dev/null || true
-      sudo tee /etc/yum.repos.d/jotta-cli.repo >/dev/null <<'EOF'
-[jotta-cli]
-name=Jottacloud CLI
-baseurl=https://repo.jotta.cloud/redhat
-gpgcheck=1
-gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-jotta
-EOF
-    fi
     DNF_PACKAGES=(
-      busybox cava chafa direnv fastfetch gh git-crypt glab gcc jotta-cli make
-      neovim nodejs npm openssl-devel pipx ShellCheck sops stress-ng trash-cli weston which yq
+      cava chafa direnv fastfetch gh git-crypt glab gcc make
+      neovim nodejs npm openssl-devel pipx ShellCheck sops stress-ng trash-cli which yq
     )
     sudo dnf install -y --skip-unavailable "${DNF_PACKAGES[@]}"
 
-    # Ubuntu-based systems
+  # Ubuntu-based systems
   elif command -v apt-get >/dev/null 2>&1; then
     echo "[ Debian/Ubuntu-based system detected. Using APT... ]"
-    if [ ! -f /etc/apt/sources.list.d/jotta-cli.list ]; then
-      echo "[ Configuring Jottacloud CLI repository... ]"
-      sudo mkdir -p /usr/share/keyrings
-      sudo curl -fsSL https://repo.jotta.cloud/jotta.gpg -o /usr/share/keyrings/jotta.gpg
-      echo "deb [signed-by=/usr/share/keyrings/jotta.gpg] https://repo.jotta.cloud/debian debian main" | sudo tee /etc/apt/sources.list.d/jotta-cli.list >/dev/null
-    fi
     sudo apt-get update
     APT_PACKAGES=(
-      busybox cava chafa direnv fastfetch gh git-crypt glab gcc jotta-cli libssl-dev make
-      neovim nodejs npm pipx shellcheck sops stress-ng trash-cli weston which yq
+      cava chafa direnv fastfetch gh git-crypt glab gcc libssl-dev make
+      neovim nodejs npm pipx shellcheck sops stress-ng trash-cli which yq
     )
     sudo apt-get install -y "${APT_PACKAGES[@]}"
 
-    # Arch-based systems
+  # Arch-based systems
   elif command -v pacman >/dev/null 2>&1; then
     echo "[ ARCH-based system detected. Using PACMAN... ]"
     ARCH_PACKAGES=(
-      busybox cava chafa direnv fastfetch github-cli git-crypt glab gcc make npm
-      neovim nodejs python-pipx shellcheck sops stress-ng trash-cli weston which yq
+      cava chafa direnv fastfetch github-cli git-crypt glab gcc make npm
+      neovim nodejs python-pipx shellcheck sops stress-ng trash-cli which yq
     )
     sudo pacman -S --noconfirm --needed "${ARCH_PACKAGES[@]}"
   fi

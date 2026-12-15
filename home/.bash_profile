@@ -10,3 +10,7 @@ case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$P
 
 # Added by Antigravity CLI installer
 export PATH="/var/home/eric/.local/bin:$PATH"
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/eric/.local/bin:$PATH"

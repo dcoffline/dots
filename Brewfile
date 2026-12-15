@@ -1,13 +1,8 @@
 tap "achannarasappa/tap", "https://github.com/achannarasappa/tap.git", trusted: true
 tap "bjarneo/cliamp"
 tap "browsh-org/browsh", trusted: true
-tap "jotta/cli", trusted: true
 tap "lizardbyte/homebrew", trusted: true
-tap "macos-fuse-t/cask", trusted: true
-tap "nikitabobko/tap", trusted: true
-tap "peteonrails/voxtype"
 tap "samtay/tui", trusted: true
-tap "tranvuongquocdat/sidescreen"
 tap "ublue-os/tap", trusted: true
 tap "valkyrie00/bbrew", trusted: true
 # Simple, modern, secure file encryption
@@ -46,8 +41,6 @@ brew "chafa"
 brew "cmatrix"
 # Load/unload environment variables based on $PWD
 brew "direnv"
-# Utility to configure multi-display resolutions and arrangements
-brew "displayplacer"
 # Linux utility to get information on filesystems, like df but better
 brew "dysk"
 # Modern, maintained replacement for ls
@@ -168,8 +161,6 @@ brew "tealdeer"
 brew "television"
 # Terminal multiplexer
 brew "tmux"
-# CLI tool that moves files or folder to the trash
-brew "trash"
 # Command-line interface to the freedesktop.org trashcan
 brew "trash-cli"
 # Display directories as trees (with optional color/HTML output)
@@ -194,20 +185,14 @@ brew "achannarasappa/tap/ticker"
 brew "bjarneo/cliamp/cliamp", trusted: true
 # The modern, text-based browser
 brew "browsh-org/browsh/browsh", trusted: true
-# Jottacloud CLI
-brew "jotta/cli/jotta-cli"
 # Self-hosted game stream host for Moonlight
 brew "lizardbyte/homebrew/sunshine", pin: true, trusted: true
 # Tetris in your terminal
 brew "samtay/tui/tetris"
 # Modern TUI for managing Homebrew packages and casks on macOS and Linux
 brew "valkyrie00/bbrew/bbrew", trusted: true
-# AeroSpace is an i3-like tiling window manager for macOS
-cask "nikitabobko/tap/aerospace"
 # Android SDK component
 cask "android-platform-tools"
-# Display management tool
-cask "betterdisplay"
 # 0xProto patched with Nerd Fonts developer icons
 cask "font-0xproto-nerd-font"
 # IBM Plex Mono patched with Nerd Fonts developer icons
@@ -234,31 +219,35 @@ cask "font-source-code-pro"
 cask "font-symbols-only-nerd-font"
 # Ubuntu patched with Nerd Fonts developer icons
 cask "font-ubuntu-nerd-font"
-# Terminal emulator that uses platform-native UI and GPU acceleration
-cask "ghostty"
 # GPU-based terminal emulator
 cask "kitty"
-# File system integration
-cask "macfuse"
-# Use an Android tablet as a low-latency second display over USB or WiFi
-cask "tranvuongquocdat/sidescreen/sidescreen", trusted: true
-# Push-to-talk voice-to-text
-cask "peteonrails/voxtype/voxtype", trusted: true
-go "github.com/gokcehan/lf"
-cargo "atuin"
-cargo "bat"
-cargo "cargo-binstall"
-cargo "dysk"
-cargo "eza"
-cargo "fd-find"
-cargo "linutil_tui"
-cargo "ripgrep"
-cargo "starship"
-cargo "tealdeer"
-cargo "television"
-cargo "yazi-build"
-cargo "yazi-cli"
-cargo "yazi-fm"
-cargo "zoxide"
+
+# macOS-only
+if OS.mac?
+  tap "jotta/cli", trusted: true
+  tap "macos-fuse-t/cask", trusted: true
+  tap "nikitabobko/tap", trusted: true
+  tap "peteonrails/voxtype"
+  tap "tranvuongquocdat/sidescreen"
+  # Utility to configure multi-display resolutions and arrangements
+  brew "displayplacer"
+  # CLI tool that moves files or folder to the trash
+  brew "trash"
+  # Jottacloud CLI
+  brew "jotta/cli/jotta-cli"
+  # AeroSpace is an i3-like tiling window manager for macOS
+  cask "nikitabobko/tap/aerospace"
+  # Display management tool
+  cask "betterdisplay"
+  # Terminal emulator that uses platform-native UI and GPU acceleration
+  cask "ghostty"
+  # File system integration
+  cask "macfuse"
+  # Use an Android tablet as a low-latency second display over USB or WiFi
+  cask "tranvuongquocdat/sidescreen/sidescreen", trusted: true
+  # Push-to-talk voice-to-text
+  cask "peteonrails/voxtype/voxtype", trusted: true
+end
+
 npm "@google/gemini-cli"
 npm "pnpm"

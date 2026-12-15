@@ -122,7 +122,7 @@ if [ "$ENV_TYPE" = "container" ]; then
   fi
 
   echo "[ Syncing Host State... ]"
-  distrobox-host-exec sh -c "cd '$DOTS' && /home/linuxbrew/.linuxbrew/bin/brew bundle dump --force && sed -i '/^flatpak/d' Brewfile"
+  # Brewfile is declarative/hand-curated; do not overwrite with `brew bundle dump`
   if distrobox-host-exec printenv XDG_CURRENT_DESKTOP 2>/dev/null | grep -qi gnome; then
     distrobox-host-exec dconf dump /org/gnome/shell/ >"$DOTS/$SHELLINI"
     sed -i -E "s/([a-zA-Z0-9_-]*api-key)=['\"][^'\"]*['\"]/\1=''/g" "$DOTS/$SHELLINI"
@@ -138,7 +138,7 @@ if [ "$ENV_TYPE" = "container" ]; then
   bash "$DOTS/.githooks/check_links.sh"
 
   echo "[ Backing up to GitHub... ]"
-  git add Brewfile "$SHELLINI"
+  git add "$SHELLINI"
   git commit -m "System snapshot: $(date +'%Y-%m-%d')" || true
   git pull --rebase --autostash -X ours && git push origin main || echo "⚠️ Warning: Could not push updates to GitHub."
 
@@ -159,7 +159,7 @@ elif [ "$ENV_TYPE" = "immutable" ]; then
   fi
 
   echo "[ Syncing Host State... ]"
-  brew bundle dump --force && sedi '/^flatpak/d' Brewfile || echo "⚠️ Warning: Homebrew dump failed."
+  # Brewfile is declarative/hand-curated; do not overwrite with `brew bundle dump`
   if command -v dconf >/dev/null 2>&1 && [[ "${XDG_CURRENT_DESKTOP:-}" =~ "GNOME" ]]; then
     dconf dump /org/gnome/shell/ >"$DOTS/$SHELLINI"
     sedi -E "s/([a-zA-Z0-9_-]*api-key)=['\"][^'\"]*['\"]/\1=''/g" "$DOTS/$SHELLINI"
@@ -182,11 +182,9 @@ elif [ "$ENV_TYPE" = "immutable" ]; then
 
   echo "[ Backing up to GitHub... ]"
   if [ "${OS_TYPE:-}" = "mac" ]; then
-    git add Brewfile
-    git commit -m "System snapshot: $(date +'%Y-%m-%d')" || true
     git pull --rebase --autostash -X ours && git push origin main || echo "⚠️ Warning: Git push failed."
   elif [ "${OS_TYPE:-}" = "linux" ]; then
-    git add Brewfile "$SHELLINI"
+    git add "$SHELLINI"
     git commit -m "System snapshot: $(date +'%Y-%m-%d')" || true
     git pull --rebase --autostash -X ours && git push origin main || echo "⚠️ Warning: Git push failed."
     echo "[ Starting Immutable Host Update... ]"
@@ -221,12 +219,12 @@ else
   if command -v npm >/dev/null 2>&1; then sudo npm update -g; fi
 
   echo "[ Syncing Host State & Dotfiles... ]"
+  # Brewfile is declarative/hand-curated; do not overwrite with `brew bundle dump`
   if command -v dconf >/dev/null 2>&1 && [[ "${XDG_CURRENT_DESKTOP:-}" =~ "GNOME" ]]; then
     dconf dump /org/gnome/shell/ >"$DOTS/$SHELLINI"
     sedi -E "s/([a-zA-Z0-9_-]*api-key)=['\"][^'\"]*['\"]/\1=''/g" "$DOTS/$SHELLINI"
     sedi -E '/^(playback-history|history|timer-last-trigger)=/d' "$DOTS/$SHELLINI"
   fi
-  if command -v brew >/dev/null 2>&1; then brew bundle dump --force && sedi '/^flatpak/d' Brewfile; fi
 
   stow -R --ignore='.DS_Store' --ignore='^\._' -t "$HOME" home
   stow -R "${STOW_LOCAL_ARGS[@]}" -t "$HOME/.local" local
@@ -241,7 +239,7 @@ else
   fi
   bash "$DOTS/.githooks/check_links.sh"
 
-  git add "$SHELLINI" Brewfile
+  git add "$SHELLINI"
   git commit -m "System snapshot: $(date +'%Y-%m-%d')" || true
   git pull --rebase --autostash -X ours && git push origin main || echo "⚠️ Warning: Could not push updates to GitHub."
 fi
