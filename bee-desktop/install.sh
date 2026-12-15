@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # bee-desktop: KDE Plasma (KWin) gaps configuration for host 'bee'.
 # Gives maximized/quick-tiled windows a 10px margin on all sides — parity with
-# Omarchy/Hyprland's general:gaps_out=10 on 'dell'.
+# Omarchy/Hyprland's general:gaps_out=10 on 'xps'.
 # Uses the Kgaps KWin script (vendored, github.com/fellis-cp/Kgaps, GPL-3.0).
 set -euo pipefail
 
@@ -21,7 +21,7 @@ if ! env $ENV kpackagetool6 --type=KWin/Script -u "$SCRIPT_DIR/.local/share/kwin
   fi
 fi
 
-echo "[ bee-desktop ] writing kwinrc settings (10px gaps, match dell gaps_out)"
+echo "[ bee-desktop ] writing kwinrc settings (10px gaps, match xps gaps_out)"
 set_kwin() { kwriteconfig6 --file kwinrc --group "$1" --key "$2" "$3"; }
 set_kwin Script-kgaps gapTop 10
 set_kwin Script-kgaps gapBottom 10

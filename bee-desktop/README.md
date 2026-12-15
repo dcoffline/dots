@@ -5,7 +5,7 @@ KDE Plasma desktop configuration for host `bee` (Plasma 6 / KWin 6.8 on Fedora K
 ## What it does
 
 Gives maximized and quick-tiled windows a **10px margin on all sides** — parity
-with Omarchy/Hyprland on `dell`, which achieves the same via
+with Omarchy/Hyprland on `xps`, which achieves the same via
 `general:gaps_out = 10 10 10 10` (`gaps_in = 5`).
 
 KWin has no built-in maximized-margin option, so this vendors the

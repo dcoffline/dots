@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sync new voxtype meeting summaries on dell into the fortress Obsidian vault.
+"""Sync new voxtype meeting summaries on xps into the fortress Obsidian vault.
 
 Scans ~/.local/share/voxtype/meetings/*/ for summary.md, asks the local model
 for conclusions/next steps, and writes a vault note via SSH. State file makes

@@ -1,5 +1,5 @@
 #!/bin/sh
-# dell (and any host without the local Athena stack): hop to fortress,
+# xps (and any host without the local Athena stack): hop to fortress,
 # where Athena runs in the athena distrobox. Literal ${HOME} expands in
 # the REMOTE shell; args are pre-quoted because ssh joins argv into a
 # command string that the remote shell re-parses (multi-word args split
@@ -13,7 +13,7 @@ quote_remote_args() {
 	printf '%s' "$_out"
 }
 
-if [ "$(hostname 2>/dev/null)" = "dell" ]; then
+if [ "$(hostname 2>/dev/null)" = "xps" ]; then
 	exec ssh -t eric@fortress -- "\${HOME}/.local/bin/athena" "$(quote_remote_args "$@")"
 fi
 export HERMES_HOME=/opt/data

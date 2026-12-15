@@ -433,7 +433,7 @@ if [ "$INCLUDE_KDE" -eq 1 ]; then
   touch "$HOME/.local/share/kwin/scripts/.stow-keep"
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME" bee-desktop
   rm -f "$HOME/.local/share/kwin/scripts/.stow-keep"
-  # Register Kgaps script + kwinrc settings (10px gaps, parity with dell gaps_out)
+  # Register Kgaps script + kwinrc settings (10px gaps, parity with xps gaps_out)
   "$SCRIPT_DIR/bee-desktop/install.sh"
 else
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME" bee-desktop >/dev/null 2>&1 || true

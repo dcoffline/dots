@@ -1,5 +1,5 @@
 #!/bin/sh
-# dell runs its own local hermes install (single agent, pruned skills):
+# xps runs its own local hermes install (single agent, pruned skills):
 # prefer ~/.local/bin/hermes.real (the installer entrypoint) when present,
 # fall back to hopping to fortress/Athena.
 
@@ -15,7 +15,7 @@ quote_remote_args() {
 	printf '%s' "$_out"
 }
 
-if [ "$(hostname 2>/dev/null)" = "dell" ]; then
+if [ "$(hostname 2>/dev/null)" = "xps" ]; then
 	if [ -x "${HOME}/.local/bin/hermes.real" ]; then
 		exec "${HOME}/.local/bin/hermes.real" "$@"
 	fi
