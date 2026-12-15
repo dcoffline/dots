@@ -101,6 +101,11 @@ just --justfile "$HOME/.justfile" unmount || true
 pkill rclone 2>/dev/null || true
 sleep 2
 
+# Belt-and-braces: sweep any rclone FUSE mounts still registered in the
+# mount table under $RCLONE_BASE_MOUNT (stale mounts from crashed processes
+# or remotes dropped from the policy), so new mounts never stack on top.
+sweep_rclone_mounts
+
 # Clean stale mountpoint directories
 for remote in "${RCLONE_REMOTES[@]}"; do
   mountpoint="$RCLONE_BASE_MOUNT/$remote"

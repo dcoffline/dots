@@ -95,6 +95,47 @@ unmount_path() {
   fi
 }
 
+# Sweep ALL rclone FUSE mounts currently registered in the mount table under
+# $RCLONE_BASE_MOUNT — not just remotes with live PID files. Handles stale
+# mounts left behind after crashes (e.g. policy changed, remotes removed from
+# RCLONE_REMOTES but still mounted). Idempotent: clean exit when nothing is
+# mounted. Bash 3.2-compatible (macOS /bin/bash).
+sweep_rclone_mounts() {
+  local base="$RCLONE_BASE_MOUNT"
+  local mount_table mountpoint
+  mount_table="$(mount 2>/dev/null | grep -E 'fuse\.rclone|macfuse|osxfuse' || true)"
+  [ -n "$mount_table" ] || return 0
+
+  while IFS= read -r mountpoint; do
+    [ -n "$mountpoint" ] || continue
+    case "$mountpoint" in "$base"/*) ;; *) continue ;; esac
+    echo "Sweeping rclone mount: $mountpoint"
+    pkill -f "$mountpoint" 2>/dev/null || true
+    unmount_path "$mountpoint"
+    if [ -d "$mountpoint" ] && ! is_mounted "$mountpoint"; then
+      rmdir "$mountpoint" 2>/dev/null || true
+    fi
+  done <<EOF
+$(printf '%s\n' "$mount_table" | awk -F' on ' 'NF >= 2 { sub(/ .*/, "", $2); print $2 }')
+EOF
+
+  # Second pass for stubborn mounts (busy FUSE mounts on Linux sometimes need
+  # a lazy unmount once their owning process is gone)
+  mount_table="$(mount 2>/dev/null | grep -E 'fuse\.rclone|macfuse|osxfuse' || true)"
+  [ -n "$mount_table" ] || return 0
+  while IFS= read -r mountpoint; do
+    [ -n "$mountpoint" ] || continue
+    case "$mountpoint" in "$base"/*) ;; *) continue ;; esac
+    if is_mounted "$mountpoint"; then
+      echo "Retrying unmount: $mountpoint"
+      unmount_path "$mountpoint"
+    fi
+  done <<EOF2
+$(printf '%s\n' "$mount_table" | awk -F' on ' 'NF >= 2 { sub(/ .*/, "", $2); print $2 }')
+EOF2
+  return 0
+}
+
 # Auto-clear a stale rclone bisync lockfile if the owning PID is no longer alive
 clear_stale_bisync_lock() {
   local lockfile="$1"

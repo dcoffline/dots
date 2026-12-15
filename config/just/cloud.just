@@ -12,23 +12,33 @@ unmount:
     #!/usr/bin/env bash
     source "$HOME/.config/just/lib/common.sh"
 
+    # 1. Stop remotes that have live PID files (graceful)
     for remote in "${RCLONE_REMOTES[@]}"; do
-      mountpoint="$RCLONE_BASE_MOUNT/$remote"
       pid_file="$HOME/.config/rclone/pid/${remote}.pid"
-
       if [ -f "$pid_file" ]; then
         pid=$(cat "$pid_file")
         if kill -0 "$pid" 2>/dev/null; then
-          echo "Stopping rclone for $mountpoint (PID: $pid)"
+          echo "Stopping rclone for $RCLONE_BASE_MOUNT/$remote (PID: $pid)"
           kill "$pid" 2>/dev/null || true
         fi
         rm -f "$pid_file"
       fi
+    done
 
-      unmount_path "$mountpoint"
+    # 2. Kill any remaining rclone processes, then sweep EVERY rclone FUSE
+    #    mount registered under $RCLONE_BASE_MOUNT in the mount table —
+    #    including stale mounts from removed remotes / crashed processes.
+    pkill rclone 2>/dev/null || true
+    sleep 1
+    sweep_rclone_mounts
 
-      if [ -d "$mountpoint" ] && ! mount | grep -Fq "$mountpoint"; then
+    # 3. Refresh mountpoint dirs for the current policy remotes
+    for remote in "${RCLONE_REMOTES[@]}"; do
+      mountpoint="$RCLONE_BASE_MOUNT/$remote"
+      if [ -d "$mountpoint" ] && ! is_mounted "$mountpoint"; then
         rmdir "$mountpoint" 2>/dev/null && mkdir -p "$mountpoint" || true
+      else
+        mkdir -p "$mountpoint"
       fi
     done
 
