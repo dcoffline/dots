@@ -1,11 +1,12 @@
 [Unit]
-Description=Dual sync for Nextcloud Documents and Google Drive
+Description=Dual sync for Nextcloud Documents and Google Drive (GDrive <-> 10T/Documents bisync)
 After=network.target
 
 [Service]
-Type=exec
+Type=oneshot
 Environment="PATH=%h/.local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin"
-ExecStart=/usr/bin/env just sync-gdrive
+ExecStart=/bin/bash %h/src/dots/local/bin/gdrive-sync.sh
+TimeoutStartSec=3600
 
 [Install]
 WantedBy=default.target

@@ -1,8 +1,9 @@
 [Unit]
-Description=Run rclone bisync every hour 
+Description=Run rclone-sync (GDrive <-> 10T/Documents bisync) every 6 hours
 
 [Timer]
-OnCalendar=*:11
+OnCalendar=00/6:05:00 America/Chicago
+Persistent=true
 
 [Install]
 WantedBy=timers.target

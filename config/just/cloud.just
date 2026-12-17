@@ -226,7 +226,7 @@ restow-nextcloud *args:
     fi
     echo "✅ Nextcloud folders restowed."
 
-# GDrive <-> 10T/Documents bisync — now scheduled via gdrive-sync.timer (every 6h).
+# GDrive <-> 10T/Documents bisync — scheduled via rclone-sync.timer (every 6h).
 # This recipe is a manual trigger of the same script (dots/local/bin/gdrive-sync.sh).
 [no-cd]
 sync-gdrive:
