@@ -259,6 +259,7 @@ if [ "$INCLUDE_CONTAINERS" -eq 1 ] || [ "$INCLUDE_OLLAMA" -eq 1 ]; then
 fi
 if [ "$INCLUDE_OMARCHY" -eq 1 ]; then
   backup_package "omarchy-desktop" "$HOME"
+  backup_package "omarchy-local" "$HOME/.local"
 fi
 if [ "$INCLUDE_KDE" -eq 1 ]; then
   backup_package "bee-desktop" "$HOME"
@@ -411,6 +412,7 @@ if [ "$INCLUDE_OMARCHY" -eq 1 ]; then
         "$HOME/.config/hypr/.stow-keep" \
         "$HOME/.local/share/applications/.stow-keep"
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME" omarchy-desktop
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME/.local" omarchy-local
   rm -f "$HOME/.config/omarchy/plugins/.stow-keep" \
         "$HOME/.config/hypr/.stow-keep" \
         "$HOME/.local/share/applications/.stow-keep"
@@ -436,6 +438,7 @@ if [ "$INCLUDE_OMARCHY" -eq 1 ]; then
   fi
 else
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME" omarchy-desktop >/dev/null 2>&1 || true
+  [ -d "$HOME/.local" ] && stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.local" omarchy-local >/dev/null 2>&1 || true
 fi
 
 # KDE Plasma desktop overrides for bee (opt-in via --kde)

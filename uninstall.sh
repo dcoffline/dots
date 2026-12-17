@@ -142,6 +142,7 @@ if command -v stow >/dev/null 2>&1; then
   [ -d "$HOME/.config" ] && stow -d "$SCRIPT_DIR" --ignore='.DS_Store' --ignore='^\._' -D -t "$HOME/.config" user >/dev/null 2>&1 || true
   [ -d "$HOME/.local/share" ] && stow -d "$SCRIPT_DIR" --ignore='.DS_Store' --ignore='^\._' -D -t "$HOME/.local/share" share >/dev/null 2>&1 || true
   stow -d "$SCRIPT_DIR" --ignore='.DS_Store' --ignore='^\._' -D -t "$HOME" omarchy-desktop >/dev/null 2>&1 || true
+  [ -d "$HOME/.local" ] && stow -d "$SCRIPT_DIR" --ignore='.DS_Store' --ignore='^\._' -D -t "$HOME/.local" omarchy-local >/dev/null 2>&1 || true
   if [ "${IS_MAC:-0}" -eq 1 ] && [ -d "$HOME/Library" ]; then
     stow -d "$SCRIPT_DIR" --ignore='.DS_Store' --ignore='^\._' -D -t "$HOME/Library" Library >/dev/null 2>&1 || true
   fi
@@ -156,6 +157,7 @@ cleanup_lingering_symlinks "ollama" "$HOME/.config/containers/systemd"
 cleanup_lingering_symlinks "user" "$HOME/.config"
 cleanup_lingering_symlinks "share" "$HOME/.local/share"
 cleanup_lingering_symlinks "omarchy-desktop" "$HOME"
+cleanup_lingering_symlinks "omarchy-local" "$HOME/.local"
 if [ -d "$HOME/.config/containers" ]; then
   rmdir "$HOME/.config/containers/systemd" "$HOME/.config/containers" 2>/dev/null || true
 fi
@@ -187,6 +189,7 @@ restore_package "ollama" "$HOME/.config/containers/systemd"
 restore_package "user" "$HOME/.config"
 restore_package "share" "$HOME/.local/share"
 restore_package "omarchy-desktop" "$HOME"
+restore_package "omarchy-local" "$HOME/.local"
 if [ "${IS_MAC:-0}" -eq 1 ]; then
   restore_package "Library" "$HOME/Library"
 fi

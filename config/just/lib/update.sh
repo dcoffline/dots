@@ -201,6 +201,8 @@ elif command -v omarchy-update >/dev/null 2>&1; then
   stow -R --ignore='.DS_Store' --ignore='^\._' -t "$HOME" home
   stow -R "${STOW_LOCAL_ARGS[@]}" -t "$HOME/.local" local
   stow -R "${STOW_CONFIG_ARGS[@]}" -t "$HOME/.config" config
+  stow -R --ignore='.DS_Store' --ignore='^\._' -t "$HOME" omarchy-desktop
+  stow -R --ignore='.DS_Store' --ignore='^\._' -t "$HOME/.local" omarchy-local
   apply_container_links
   bash "$DOTS/.githooks/check_links.sh"
 

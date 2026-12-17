@@ -75,6 +75,7 @@ while IFS= read -r path; do
     Library)    base="$HOME/Library" ;;
     containers) base="$HOME/.config/containers" ;;
     omarchy-desktop) base="$HOME" ;;
+    omarchy-local) base="$HOME/.local" ;;
     user)       base="$HOME/.config" ;;
     share)      base="$HOME/.local/share" ;;
     *) continue ;;
@@ -89,6 +90,7 @@ while IFS= read -r path; do
     Library/*) [ "$is_mac" = "Darwin" ] || continue ;;
     containers/*) [ "$check_containers" -eq 1 ] || continue ;;
     omarchy-desktop/*) [ "$check_omarchy" -eq 1 ] || continue ;;
+    omarchy-local/*) [ "$check_omarchy" -eq 1 ] || continue ;;
     config/environment.d/.antigravitycli/*) continue ;;
   esac
   t="$base/$rest"
@@ -121,7 +123,7 @@ while IFS= read -r path; do
     echo "MISSING: $t (dots/$path not stowed)"
     failed=1
   fi
-done < <(git -C "$DOTS" ls-files home/ config/ local/ Library/ containers/ omarchy-desktop/)
+done < <(git -C "$DOTS" ls-files home/ config/ local/ Library/ containers/ omarchy-desktop/ omarchy-local/)
 
 if [ "$failed" -eq 0 ]; then
   echo "OK: $checked tracked dots files all resolve into $DOTS (relative links)"
