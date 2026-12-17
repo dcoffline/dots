@@ -1,6 +1,7 @@
 # Active third-party Omarchy plugins replayed by omarchy-system/install.sh
 # Format: <plugin-id> <git-url>
 ashuttl.linecast https://github.com/ashuttl/omarchy-linecast
+io.github.dcoffline.cliamp-deck https://github.com/dcoffline/omarchy-cliamp-deck
 io.github.mtolhuys.fathom https://github.com/mtolhuys/fathom
 io.github.shayanshahravi.omaclick https://github.com/shayanshahravi/omaclick
 io.github.smoothpixels.cursor-accent https://github.com/smoothpixels/cursor-accent

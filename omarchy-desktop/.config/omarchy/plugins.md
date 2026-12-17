@@ -12,6 +12,7 @@ Active third-party plugins are replayed automatically by `omarchy-system/install
 | Plugin | Repo | Purpose |
 |---|---|---|
 | `ashuttl.linecast` | `https://github.com/ashuttl/omarchy-linecast` | Weather / linecast bar widget |
+| `io.github.dcoffline.cliamp-deck` | `https://github.com/dcoffline/omarchy-cliamp-deck` | Cliamp v3 headless music deck bar panel |
 | `io.github.mtolhuys.fathom` | `https://github.com/mtolhuys/fathom` | Alt+Tab window switcher overlay |
 | `io.github.shayanshahravi.omaclick` | `https://github.com/shayanshahravi/omaclick` | Desktop right-click menu (+ `omarchy-system/patches/omaclick-next-wallpaper.patch`) |
 | `io.github.smoothpixels.cursor-accent` | `https://github.com/smoothpixels/cursor-accent` | Recolors cursor per theme (called by `cursor-accent.sh` hooks) |

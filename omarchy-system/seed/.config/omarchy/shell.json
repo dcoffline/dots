@@ -84,6 +84,15 @@
           "id": "omarchy.tray"
         },
         {
+          "id": "io.github.dcoffline.cliamp-deck"
+        },
+        {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.microphone"
+        },
+        {
           "id": "omarchy.camera"
         },
         {
@@ -97,12 +106,6 @@
         },
         {
           "id": "omarchy.network"
-        },
-        {
-          "id": "omarchy.microphone"
-        },
-        {
-          "id": "omarchy.audio"
         },
         {
           "id": "omarchy.power"
