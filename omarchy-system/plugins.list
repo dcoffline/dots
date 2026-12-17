@@ -1,4 +1,5 @@
 # Active third-party Omarchy plugins replayed by omarchy-system/install.sh
+# Generated from active plugins in ~/.config/omarchy/shell.json via `just sync-omarchy`
 # Format: <plugin-id> <git-url>
 ashuttl.linecast https://github.com/ashuttl/omarchy-linecast
 io.github.dcoffline.cliamp-deck https://github.com/dcoffline/omarchy-cliamp-deck
