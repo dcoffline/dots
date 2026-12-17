@@ -75,8 +75,8 @@ check-mounts:
         break
       fi
 
-      # 2. Check if the mount is responsive (non-blocking test)
-      if ! run_with_timeout 3 stat "$mountpoint" >/dev/null 2>&1; then
+      # 2. Check if the mount is responsive (ls hits the remote/VFS; stat only checks the local FUSE root)
+      if ! run_with_timeout 5 ls "$mountpoint" >/dev/null 2>&1; then
         echo "❌ $remote mount is hung or unresponsive!"
         trigger_restart=true
         failed_remote="$remote (unresponsive)"

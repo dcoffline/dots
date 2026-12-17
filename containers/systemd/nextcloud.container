@@ -26,6 +26,7 @@ Volume=%h/.local/share/nextcloud/data:/var/www/html/data
 Volume=%h/.local/share/nextcloud/custom_apps:/var/www/html/custom_apps
 Volume=%h/.local/share/nextcloud/notify_push_apache.conf:/etc/apache2/conf-enabled/notify_push.conf
 Volume=%h/.local/share/nextcloud/php-config/zz-uploadtmp.ini:/usr/local/etc/php/conf.d/zz-uploadtmp.ini
+Volume=%h/.config/containers/nextcloud-hooks/before-starting/10-occ-upgrade.sh:/docker-entrypoint-hooks.d/before-starting/10-occ-upgrade.sh:ro
 
 # Data on HDD
 Volume=%h/.mnt/10T:/mnt/10T
