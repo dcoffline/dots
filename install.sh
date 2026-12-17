@@ -66,7 +66,10 @@ set +a
 # =========================================================
 if [ "$ENV_TYPE" == "container" ]; then
   echo "[ 🏗️  Container environment detected ]"
-elif [ "${IS_MAC:-0}" -eq 1 ]; then
+elif [ "$INCLUDE_KDE" -eq 1 ]; then
+  backup_package "bee-desktop" "$HOME"
+fi
+if [ "${IS_MAC:-0}" -eq 1 ]; then
   echo "[ 🍏 macOS host detected ]"
 elif [ "$ENV_TYPE" == "immutable" ]; then
   echo "[ 🛡️  Immutable host detected ]"
@@ -238,6 +241,9 @@ echo "[ Pruning dead dotfiles symlinks... ]"
 prune_broken_dots_links "$HOME" 2
 prune_broken_dots_links "$HOME/.local" 4
 prune_broken_dots_links "$HOME/.config" 4
+if [ "$INCLUDE_KDE" -eq 1 ]; then
+  backup_package "bee-desktop" "$HOME"
+fi
 if [ "${IS_MAC:-0}" -eq 1 ]; then
   prune_broken_dots_links "$HOME/Library" 4
 fi
@@ -253,6 +259,9 @@ if [ "$INCLUDE_CONTAINERS" -eq 1 ] || [ "$INCLUDE_OLLAMA" -eq 1 ]; then
 fi
 if [ "$INCLUDE_OMARCHY" -eq 1 ]; then
   backup_package "omarchy-desktop" "$HOME"
+fi
+if [ "$INCLUDE_KDE" -eq 1 ]; then
+  backup_package "bee-desktop" "$HOME"
 fi
 if [ "${IS_MAC:-0}" -eq 1 ]; then
   backup_package "Library" "$HOME/Library"
@@ -385,6 +394,9 @@ else
     rm -rf "$HOME/.config/containers"
   fi
 fi
+if [ "$INCLUDE_KDE" -eq 1 ]; then
+  backup_package "bee-desktop" "$HOME"
+fi
 if [ "${IS_MAC:-0}" -eq 1 ]; then
   stow -d "$SCRIPT_DIR" --ignore='.DS_Store' --ignore='^\._' -R -t "$HOME/Library" Library
 fi
@@ -429,14 +441,20 @@ fi
 # KDE Plasma desktop overrides for bee (opt-in via --kde)
 if [ "$INCLUDE_KDE" -eq 1 ]; then
   echo "[ 🖥️  Stowing KDE desktop overrides (--kde)... ]"
-  mkdir -p "$HOME/.local/share/kwin/scripts"
-  touch "$HOME/.local/share/kwin/scripts/.stow-keep"
+  mkdir -p "$HOME/.local/share/kwin/scripts" "$HOME/.config/systemd/user"
+  touch "$HOME/.local/share/kwin/scripts/.stow-keep" "$HOME/.config/systemd/user/.stow-keep"
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME" bee-desktop
-  rm -f "$HOME/.local/share/kwin/scripts/.stow-keep"
+  rm -f "$HOME/.local/share/kwin/scripts/.stow-keep" "$HOME/.config/systemd/user/.stow-keep"
   # Register Kgaps script + kwinrc settings (10px gaps, parity with xps gaps_out)
   "$SCRIPT_DIR/bee-desktop/install.sh"
 else
-  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME" bee-desktop >/dev/null 2>&1 || true
+  if [ -d "$HOME/.config/systemd/user" ] && [ ! -L "$HOME/.config/systemd" ] && [ ! -L "$HOME/.config/systemd/user" ]; then
+    touch "$HOME/.config/systemd/user/.stow-keep"
+    stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME" bee-desktop >/dev/null 2>&1 || true
+    rm -f "$HOME/.config/systemd/user/.stow-keep"
+  else
+    stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME" bee-desktop >/dev/null 2>&1 || true
+  fi
 fi
 
 # =========================================================

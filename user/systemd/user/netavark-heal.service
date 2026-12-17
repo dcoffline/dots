@@ -1,0 +1,12 @@
+[Unit]
+Description=Self-heal rootless podman homelab network after unclean boot
+After=network-online.target podman.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/netavark-heal.sh
+RemainAfterExit=no
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Bee wearable real-time event stream -> hook.hemati.com/bee-webhook
+After=network-online.target
+
+[Service]
+EnvironmentFile=%h/.config/systemd/user/bee-stream.env
+Environment=PATH=/var/home/eric/.config/npm/bin:/home/linuxbrew/.linuxbrew/bin:/usr/bin
+ExecStart=/var/home/eric/.config/npm/bin/bee stream --types update-conversation,todo-created,journal-created --webhook-endpoint $BEE_HOOK --webhook-body {"event":"{{event}}","message":"{{message}}","timestamp":"{{timestamp}}"}
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

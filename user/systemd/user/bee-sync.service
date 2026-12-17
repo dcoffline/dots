@@ -1,0 +1,7 @@
+[Unit]
+Description=Bee wearable incremental sync to Obsidian vault
+
+[Service]
+Type=oneshot
+Environment=PATH=/var/home/eric/.config/npm/bin:/home/linuxbrew/.linuxbrew/bin:/usr/bin
+ExecStart=/var/home/eric/.config/npm/bin/bee sync --output /var/home/eric/.mnt/10T/Documents/Notes/Hemati/bee

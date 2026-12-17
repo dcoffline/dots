@@ -1,0 +1,12 @@
+[Unit]
+Description=Re-install pyodide into open-webui after image recreate (slim image lacks it)
+After=open-webui.service
+Wants=open-webui.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'podman exec open-webui python3 -c "import pyodide" 2>/dev/null || podman exec open-webui python3 -m pip install -q pyodide-py'
+ExecStartPost=/bin/sh -c 'sleep 2'
+
+[Install]
+WantedBy=default.target

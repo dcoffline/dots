@@ -1,0 +1,12 @@
+[Unit]
+Description=Post-boot infra health check -> Discord DM to Eric
+After=network-online.target netavark-heal.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/boot-health-notify.py
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

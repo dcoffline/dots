@@ -1,0 +1,12 @@
+[Unit]
+Description=Stan Practice - role-play training chat (127.0.0.1:8021)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /var/home/eric/src/projects/stan-practice/server.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily ensure pyodide in open-webui (catches mid-day autoupdate recreates)
+
+[Timer]
+OnCalendar=*-*-* 05:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
