@@ -1,0 +1,161 @@
+{
+  "bar": {
+    "background": "glassy",
+    "layout": {
+      "center": [
+        {
+          "cities": [
+            {
+              "name": "Las Vegas",
+              "zone": "America/Los_Angeles"
+            },
+            {
+              "name": "London",
+              "zone": "Europe/London"
+            },
+            {
+              "name": "Budapest",
+              "zone": "Europe/Budapest"
+            },
+            {
+              "name": "Tehran",
+              "zone": "Asia/Tehran"
+            },
+            {
+              "name": "Manila",
+              "zone": "Asia/Manila"
+            }
+          ],
+          "id": "omarchy.elsewhen"
+        },
+        {
+          "clockHourCycle": 24,
+          "format": "dddd HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "promaa.clock",
+          "syncIntervalMinutes": 0,
+          "verticalFormat": "HH\n—\nmm"
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        }
+      ],
+      "centerEnd": [
+        {
+          "id": "omarchy.system-update"
+        },
+        {
+          "id": "ashuttl.linecast"
+        }
+      ],
+      "left": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "activeStyle": "subtle",
+          "agentIcons": true,
+          "agentStatus": true,
+          "chromiumFavicons": true,
+          "focusedTitle": true,
+          "hideEmpty": false,
+          "holdSuperNumbers": false,
+          "iconHighlight": "tile",
+          "id": "tornikegomareli.spaces",
+          "labelStyle": "number",
+          "movePointer": false,
+          "perMonitor": true,
+          "persistentWorkspaces": 0,
+          "pillBorder": false,
+          "pillShape": "auto",
+          "scrollSwitch": false,
+          "settingsButton": "never",
+          "showApps": "all",
+          "urgentHighlight": true
+        },
+        {
+          "id": "omarchy.active-window"
+        }
+      ],
+      "right": [
+        {
+          "id": "omarchy.tray"
+        },
+        {
+          "id": "omarchy.camera"
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "omarchy.bluetooth"
+        },
+        {
+          "id": "omarchy.tailscale"
+        },
+        {
+          "id": "omarchy.network"
+        },
+        {
+          "id": "omarchy.microphone"
+        },
+        {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.power"
+        },
+        {
+          "id": "eric.memory"
+        }
+      ],
+      "tray": [
+        {
+          "id": "lutfi.eco"
+        },
+        {
+          "id": "eric.agents"
+        }
+      ]
+    },
+    "position": "top"
+  },
+  "disabledPlugins": [
+    "omarchy.fingerprint",
+    "omarchy.local-models"
+  ],
+  "dock": {
+    "pinned": [
+      "folio",
+      "omarchy-terminal",
+      "omarchy-browser",
+      "omarchy-agent",
+      "HEY"
+    ],
+    "visibility": "hidden"
+  },
+  "idle": {
+    "lock": 300,
+    "screensaver": 150
+  },
+  "plugins": [
+    {
+      "id": "typecraft.omacast"
+    },
+    {
+      "id": "io.github.mtolhuys.fathom"
+    },
+    {
+      "id": "io.github.shayanshahravi.omaclick"
+    },
+    {
+      "id": "io.github.twiking.omacontrol"
+    },
+    {
+      "id": "io.github.smoothpixels.cursor-accent"
+    }
+  ],
+  "version": 1
+}

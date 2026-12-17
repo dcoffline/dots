@@ -1,0 +1,6 @@
+{
+  "tooltip.ram": "RAM: %1 / %2 GiB (%3 GiB available)",
+  "tooltip.zram": "zram: %1 GiB → %2 MiB (%3:1)",
+  "tooltip.swap": "Swap: %1 / %2 GiB",
+  "tooltip.action": "Click to open Activity (btop)"
+}

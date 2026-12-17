@@ -26,7 +26,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     echo "WARN: scanner missing ($SCANNER)" >&2
   fi
   # (b) git-crypt gate
-  for p in $(git diff --name-only "$range" | grep -E '(^|/)\.secrets$|\.secret$|rclone\.conf$'); do
+  for p in $(git diff --name-only "$range" | grep -E '(^|/)\.secrets$|\.secret$|rclone\.conf$|(^|/)calendars\.json$|\.env$|home/\.ssh/(id_ed25519|authorized_keys)$'); do
     if git cat-file -e "$local_sha:$p" 2>/dev/null; then
       magic=$(git cat-file blob "$local_sha:$p" 2>/dev/null | head -c 10 | tr -d '\0')
       case "$magic" in

@@ -1,0 +1,13 @@
+#!/bin/bash
+
+build() {
+  if [[ -f /etc/omarchy-splash/Logo.qml ]]; then
+    add_file /etc/omarchy-splash/Logo.qml /usr/lib/omarchy-splash/ui/Logo.qml 644
+  fi
+}
+
+help() {
+  cat <<HELPEOF
+Replaces the Omarchy boot splash wordmark in the initramfs with /etc/omarchy-splash/Logo.qml.
+HELPEOF
+}

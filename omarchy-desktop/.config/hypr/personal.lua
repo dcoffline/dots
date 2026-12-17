@@ -83,13 +83,14 @@ end)
 o.bind("SUPER + SHIFT + SLASH", "Passwords (Bitwarden)", "uwsm-app -- bitwarden-desktop")
 o.bind("SUPER + SHIFT + ALT + A", "Antigravity", "omarchy-launch-tui --app-id=org.omarchy.agent /usr/bin/agy --dangerously-skip-permissions")
 o.bind("SUPER + SHIFT + CTRL + A", "MiniMax Code", "omarchy-launch-tui --app-id=org.omarchy.agent $HOME/.local/bin/mcode")
-o.bind("SUPER + CTRL + A", "Sound (OmaControl)", "omarchy-shell omacontrol showPage audio")
-o.bind("SUPER + CTRL + B", "Bluetooth (OmaControl)", "omarchy-shell omacontrol showPage bluetooth")
-o.bind("SUPER + CTRL + D", "Displays (OmaControl)", "omarchy-shell omacontrol showPage displays")
-o.bind("SUPER + CTRL + N", "Network (OmaControl)", "omarchy-shell omacontrol showPage network")
-o.bind("SUPER + CTRL + P", "Power (OmaControl)", "omarchy-shell omacontrol showPage power")
-o.bind("SUPER + CTRL + K", "Keybindings (OmaControl)", "omarchy-shell omacontrol showPage bindings")
+o.rebind("SUPER + CTRL + A", "Sound (OmaControl)", "omarchy-shell omacontrol showPage audio")
+o.rebind("SUPER + CTRL + B", "Bluetooth (OmaControl)", "omarchy-shell omacontrol showPage bluetooth")
+o.rebind("SUPER + CTRL + D", "Displays (OmaControl)", "omarchy-shell omacontrol showPage displays")
+o.rebind("SUPER + CTRL + N", "Network (OmaControl)", "omarchy-shell omacontrol showPage network")
+o.rebind("SUPER + CTRL + P", "Power (OmaControl)", "omarchy-shell omacontrol showPage power")
+o.rebind("SUPER + CTRL + K", "Keybindings (OmaControl)", "omarchy-shell omacontrol showPage bindings")
 o.bind("SUPER + CTRL + M", "OmaControl", "omarchy-shell omacontrol toggle")
+o.bind("SUPER + SHIFT + ESCAPE", "OmaControl", "omarchy-shell omacontrol toggle")
 o.bind("SUPER + CTRL + U", "Plugins (OmaControl)", "omarchy-shell omacontrol showPage plugins")
 o.bind("SUPER + CTRL + ALT + W", "Next Wallhaven wallpaper", "omarchy-wallhaven-next --notify")
 o.rebind("SUPER + SHIFT + G", "Google Hub", "omarchy-shell shell toggle omarchy-google-hub")
@@ -285,5 +286,27 @@ do
     end
 
     st.has_submap = pcall(hl.define_submap, "mru-alttab", bind_submap_keys)
+  end
+end
+
+-- When OmaControl is installed, let it own display rules without fighting the
+-- built-in monitor panel.
+do
+  local oc = (os.getenv("HOME") or "") .. "/.config/omarchy/plugins/io.github.twiking.omacontrol/manifest.json"
+  local f = io.open(oc, "r")
+  if f then
+    f:close()
+    omarchy_monitor_panel_settings = false
+  end
+end
+
+-- Fathom Alt+Tab switcher (takes over from the MRU fallback above when enabled
+-- in shell.json; idempotent if ~/.config/hypr/bindings.lua also loads it).
+do
+  local fathom = (os.getenv("HOME") or "") .. "/.config/omarchy/plugins/io.github.mtolhuys.fathom/hypr/fathom.lua"
+  local f = io.open(fathom, "r")
+  if f then
+    f:close()
+    pcall(dofile, fathom)
   end
 end

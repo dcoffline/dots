@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "eric.memory",
+  "name": "Memory",
+  "version": "1.0.0",
+  "author": "eric",
+  "description": "Lightweight bar readout of RAM percent used from /proc/meminfo with zram details on hover",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Memory",
+    "description": "Shows percent RAM used in the bar and opens btop on click",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "intervalSeconds": 5,
+      "warningPercent": 85
+    },
+    "schema": [
+      {
+        "key": "intervalSeconds",
+        "type": "number",
+        "label": "Refresh interval (seconds)",
+        "description": "How often to read /proc/meminfo in-process (no subprocesses).",
+        "defaultValue": 5,
+        "min": 2,
+        "max": 60
+      },
+      {
+        "key": "warningPercent",
+        "type": "number",
+        "label": "Warning threshold (%)",
+        "description": "Highlight the bar readout in the urgent color at or above this percentage.",
+        "defaultValue": 85,
+        "min": 50,
+        "max": 99
+      }
+    ]
+  }
+}

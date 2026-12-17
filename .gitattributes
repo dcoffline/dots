@@ -4,3 +4,5 @@ local/share/**/*.env filter=git-crypt diff=git-crypt
 share/**/*.env filter=git-crypt diff=git-crypt
 home/.ssh/id_ed25519 filter=git-crypt diff=git-crypt
 home/.ssh/authorized_keys filter=git-crypt diff=git-crypt
+**/calendars.json filter=git-crypt diff=git-crypt
+calendars.json filter=git-crypt diff=git-crypt

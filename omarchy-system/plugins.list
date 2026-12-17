@@ -1,0 +1,11 @@
+# Active third-party Omarchy plugins replayed by omarchy-system/install.sh
+# Format: <plugin-id> <git-url>
+ashuttl.linecast https://github.com/ashuttl/omarchy-linecast
+io.github.mtolhuys.fathom https://github.com/mtolhuys/fathom
+io.github.shayanshahravi.omaclick https://github.com/shayanshahravi/omaclick
+io.github.smoothpixels.cursor-accent https://github.com/smoothpixels/cursor-accent
+io.github.twiking.omacontrol https://github.com/twiking/omacontrol
+lutfi.eco https://github.com/lutfi-zain/omarchy-eco-mode
+promaa.clock https://github.com/promaaa/sync-calendar-omarchy
+tornikegomareli.spaces https://github.com/tornikegomareli/omarchy-spaces.git
+typecraft.omacast https://github.com/typecraft-dev/oma-cast

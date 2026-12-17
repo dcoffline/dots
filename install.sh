@@ -79,6 +79,11 @@ fi
 
 echo "🛡️  Bootstrapping the Fortress..."
 
+# Activate repo-managed git hooks (secret scanner, git-crypt gate, link check)
+if [ -d "$SCRIPT_DIR/.githooks" ] && command -v git >/dev/null 2>&1; then
+  git -C "$SCRIPT_DIR" config core.hooksPath .githooks 2>/dev/null || true
+fi
+
 # =========================================================
 # 1. ENSURE STOW IS INSTALLED
 # =========================================================
@@ -405,19 +410,28 @@ fi
 # Omarchy desktop overrides (opt-in via --omarchy)
 if [ "$INCLUDE_OMARCHY" -eq 1 ]; then
   echo "[ 🖥️  Stowing Omarchy desktop overrides (--omarchy)... ]"
-  mkdir -p "$HOME/.config/omarchy/plugins" "$HOME/.config/hypr" "$HOME/.local/share/applications"
+  mkdir -p \
+    "$HOME/.config/omarchy/plugins" \
+    "$HOME/.config/omarchy/branding" \
+    "$HOME/.config/omarchy/extensions" \
+    "$HOME/.config/hypr" \
+    "$HOME/.local/share/applications"
   # Sentinels prevent stow from tree-folding shared user dirs into the repo on
-  # fresh installs (plugins, hypr, and desktop entries must stay real dirs).
+  # fresh installs (plugins, branding, extensions, hypr, and desktop entries must stay real dirs).
   touch "$HOME/.config/omarchy/plugins/.stow-keep" \
+        "$HOME/.config/omarchy/branding/.stow-keep" \
+        "$HOME/.config/omarchy/extensions/.stow-keep" \
         "$HOME/.config/hypr/.stow-keep" \
         "$HOME/.local/share/applications/.stow-keep"
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME" omarchy-desktop
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -R -t "$HOME/.local" omarchy-local
   rm -f "$HOME/.config/omarchy/plugins/.stow-keep" \
+        "$HOME/.config/omarchy/branding/.stow-keep" \
+        "$HOME/.config/omarchy/extensions/.stow-keep" \
         "$HOME/.config/hypr/.stow-keep" \
         "$HOME/.local/share/applications/.stow-keep"
 
-  # Wire require("hypr.personal") into ~/.config/hypr/hyprland.lua if missing
+  # Wire require("hypr.personal") and require("hypr.omacast") into ~/.config/hypr/hyprland.lua if missing
   HYPRLAND_LUA="$HOME/.config/hypr/hyprland.lua"
   if [ -f "$HYPRLAND_LUA" ] && ! grep -qF 'require("hypr.personal")' "$HYPRLAND_LUA"; then
     echo "[ 🔗 Adding require(\"hypr.personal\") to $HYPRLAND_LUA ]"
@@ -432,6 +446,13 @@ if [ "$INCLUDE_OMARCHY" -eq 1 ]; then
     else
       printf '\nrequire("hypr.personal")\n' >>"$HYPRLAND_LUA"
     fi
+  fi
+  if [ -f "$HYPRLAND_LUA" ] && ! grep -qF 'require("hypr.omacast")' "$HYPRLAND_LUA"; then
+    echo "[ 🔗 Adding require(\"hypr.omacast\") to $HYPRLAND_LUA ]"
+    printf '\n-- omacast launcher (Super+Space); omacast.lua is stowed from dots\nrequire("hypr.omacast")\n' >>"$HYPRLAND_LUA"
+  fi
+  if [ -x "$SCRIPT_DIR/omarchy-system/install.sh" ]; then
+    "$SCRIPT_DIR/omarchy-system/install.sh"
   fi
   if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true

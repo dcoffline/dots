@@ -1,0 +1,12 @@
+diff --git a/config/MenuEntries.js b/config/MenuEntries.js
+index 719413e..d0995e3 100644
+--- a/config/MenuEntries.js
++++ b/config/MenuEntries.js
+@@ -19,6 +19,7 @@ var entries = [
+   { label: "Open Terminal", command: "omarchy-launch-terminal" },
+   { label: "Open Files", command: "nautilus" },
+   { separator: true },
++  { label: "Next Wallpaper", command: "omarchy-wallhaven-next --notify" },
+   { label: "Change Wallpaper…", command: wallpaperCommand },
+   { label: "Change Theme…", command: themeCommand },
+   { separator: true },
