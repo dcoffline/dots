@@ -1,0 +1,111 @@
+#!/bin/bash
+
+# omarchy:summary=Sign in to an agent subscription (user override)
+# omarchy:args=[--check] [--events] [--reauth <account>] [agy|claude|codex|copilot|cursor|deepseek|fireworks|grok|minimax|muse|opencode|openrouter|synthetic|zai] [label]
+#
+# Wraps /usr/share/omarchy/bin/omarchy-agent-account-add so /usr/share/omarchy
+# stays package-owned, while fixing `agy` (Gemini / Antigravity) sign-in:
+# - Uses `agy login` (opens the browser and completes via localhost callback)
+#   instead of `agy acp --login` (which neither opened a browser nor matched
+#   current `agy` OAuth credentials).
+# - Does not prompt for a manual paste code.
+# - Refreshes usage through ~/.local/bin/omarchy-agent-usage-update-user so
+#   the user-space `agy` collector is used instead of the packaged one.
+
+set -uo pipefail
+
+orig_args=("$@")
+check=false
+events=false
+reauth=""
+
+while [[ ${1:-} == --* ]]; do
+  case "$1" in
+  --check) check=true ;;
+  --events) events=true ;;
+  --reauth)
+    reauth="${2:-}"
+    [[ -n $reauth && $reauth != --* ]] || exec /usr/share/omarchy/bin/omarchy-agent-account-add "${orig_args[@]}"
+    shift
+    ;;
+  *) break ;;
+  esac
+  shift
+done
+
+if [[ $check == "true" ]] || [[ ${1:-} != "agy" && ${1:-} != "gemini" ]]; then
+  exec /usr/share/omarchy/bin/omarchy-agent-account-add "${orig_args[@]}"
+fi
+
+provider="agy"
+harness="agy"
+name="Gemini"
+ready_name="Antigravity"
+
+say() {
+  if [[ $events == "true" ]]; then
+    printf '@@omarchy status %s\n' "$*"
+  else
+    echo "$*"
+  fi
+}
+
+default_if_unset() {
+  if [[ -z $(omarchy-default-agent) ]]; then
+    mkdir -p "$HOME/.config/omarchy/defaults"
+    printf '%s\n' "$1" >"$HOME/.config/omarchy/defaults/agent"
+  fi
+}
+
+finish() {
+  omarchy-shell omarchy.agents showAgent "$provider" true >/dev/null 2>&1
+  omarchy-agent-launcher "$harness"
+  if [[ $events == "true" ]]; then
+    printf '@@omarchy done %s\n' "$1"
+    omarchy-notification-send --sticky -g 󰚩 --image "$(omarchy-agent-logo "$provider")" \
+      "$(omarchy-i18n agents.readyToCode "$ready_name")" "$(omarchy-i18n agents.readyToCodeBody)" \
+      --exec omarchy-agent --agent "$harness" --app-id="org.omarchy.$harness"
+  else
+    echo
+    echo "$1"
+  fi
+}
+
+fail() {
+  if [[ $events == "true" ]]; then
+    printf '@@omarchy error %s\n' "$1"
+    omarchy-notification-send -g 󰚩 --image "$(omarchy-agent-logo "$provider")" -u critical "$(omarchy-i18n agents.addFailed "$name")" "$1"
+  else
+    echo "$1" >&2
+  fi
+  exit 1
+}
+
+trap 'pkill -TERM -P $$; exit 130' TERM INT
+
+interruptible() {
+  "$@" <&0 &
+  wait $!
+}
+
+if ! omarchy-install-ai-cli --check "$harness"; then
+  say "$(omarchy-i18n agents.installingCli "$name")"
+  interruptible omarchy-install-ai-cli "$harness" </dev/null || fail "$(omarchy-i18n agents.installCliFailed "$name")"
+fi
+omarchy-agent-account-dispatch "$harness"
+
+say "$(omarchy-i18n agents.signInBrowser "$name")"
+interruptible agy login 2>&1
+login_status=$?
+if (( login_status != 0 )); then
+  fail "$(omarchy-i18n agents.signInFailed "$name")"
+fi
+
+if [[ -x "$HOME/.local/bin/omarchy-agent-usage-update-user" ]]; then
+  "$HOME/.local/bin/omarchy-agent-usage-update-user" --force "$provider" >/dev/null 2>&1 &
+else
+  omarchy-agent-usage-update --force "$provider" >/dev/null 2>&1 &
+fi
+default_if_unset "$harness"
+finish "$(omarchy-i18n agents.signedIn "$name")"
+exit 0

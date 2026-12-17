@@ -119,7 +119,7 @@ Panel {
       return
     }
     if (args.length > 0) {
-      Util.execArgv(["bash", "-c", 'out=$(omarchy-agent-account-remove --yes --agent "${@:2}" </dev/null 2>&1) || omarchy-notification-send -u critical -g 󰚩 --image "$(omarchy-agent-logo "$2")" "$1" "$out"',
+      Util.execArgv(["bash", "-c", 'out=$("$HOME/.local/bin/omarchy-agent-account-remove-user" --yes --agent "${@:2}" </dev/null 2>&1) || omarchy-notification-send -u critical -g 󰚩 --image "$(omarchy-agent-logo "$2")" "$1" "$out"',
                      "remove-account", Commons.I18n.t("agents.removeFailed").arg(lineName(target))].concat(args))
       return
     }
@@ -1106,7 +1106,7 @@ Panel {
 
   function startAdd(label) {
     beginAdd(addProvider, (addChecks[addProvider] || "") === "additional", false,
-      ["omarchy-agent-account-add", "--events", addProvider].concat(label !== "" ? [label] : []))
+      [(Quickshell.env("HOME") || "") + "/.local/bin/omarchy-agent-account-add-user", "--events", addProvider].concat(label !== "" ? [label] : []))
   }
 
   function cancelAdd() {
@@ -1455,7 +1455,7 @@ Panel {
   function signInAgain(p, account) {
     if (!supportsSignIn(p) || addStage === "running") return
     beginAdd(p.providerId, !!account && account.primary !== true, true,
-      ["omarchy-agent-account-add", "--events", "--reauth",
+      [(Quickshell.env("HOME") || "") + "/.local/bin/omarchy-agent-account-add-user", "--events", "--reauth",
         account && account.primary !== true ? String(account.id) : ":primary", p.providerId])
   }
 
@@ -2106,7 +2106,7 @@ Panel {
   Process {
     id: checkProcess
     running: false
-    command: ["omarchy-agent-account-add", "--check"]
+    command: [(Quickshell.env("HOME") || "") + "/.local/bin/omarchy-agent-account-add-user", "--check"]
     stdout: SplitParser {
       onRead: function(line) {
         var parts = String(line).trim().split(" ")

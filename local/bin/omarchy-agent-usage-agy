@@ -1,0 +1,95 @@
+#!/usr/bin/python3
+# omarchy:summary=Print the Antigravity usage record as JSON (user override)
+# omarchy:args=[--force] [--limits-only]
+# omarchy:hidden=true
+"""User-space Antigravity (agy) usage collector.
+
+Wraps the packaged $OMARCHY_PATH/bin/omarchy-agent-usage-agy collector so
+/usr/share/omarchy stays package-owned, while fixing sign-in detection for
+newer `agy` releases whose credentials are no longer stored under the legacy
+`service=gemini, username=antigravity` keyring entry or
+`~/.gemini/antigravity-cli/antigravity-oauth-token` file.
+
+When the legacy lookup finds nothing, fall back to `agy login --status` so
+`collect_limits()` invokes `agy -p /usage --output-format json` instead of
+reporting "Waiting for auth".
+"""
+
+from __future__ import annotations
+
+import importlib.machinery
+import importlib.util
+import os
+import re
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+
+
+def load_packaged():
+  path = os.path.join(os.environ.get("OMARCHY_PATH", "/usr/share/omarchy"), "bin", "omarchy-agent-usage-agy")
+  loader = importlib.machinery.SourceFileLoader("omarchy_agy_packaged", path)
+  spec = importlib.util.spec_from_loader("omarchy_agy_packaged", loader)
+  mod = importlib.util.module_from_spec(spec)
+  loader.exec_module(mod)
+  return mod
+
+
+def agy_cli_login(mod) -> dict | None:
+  agy_bin = mod.find_command("agy")
+  if not agy_bin:
+    return None
+  try:
+    proc = subprocess.run(
+      [agy_bin, "login", "--status"],
+      stdin=subprocess.DEVNULL,
+      capture_output=True,
+      text=True,
+      timeout=5,
+    )
+  except (OSError, subprocess.SubprocessError):
+    return None
+  if proc.returncode != 0:
+    return None
+
+  out = (proc.stdout or "").strip()
+  low = out.lower()
+  match = re.search(r"Signed in as\s+([^\s(]+)", out, re.IGNORECASE)
+  email = match.group(1).rstrip(".") if match else ""
+  if "enterprise" in low:
+    auth_method = "enterprise"
+  elif "vertex" in low:
+    auth_method = "vertex"
+  elif "cloud" in low:
+    auth_method = "cloud"
+  else:
+    auth_method = "consumer"
+
+  return {
+    "source": "agy",
+    "accessToken": "",
+    "expiresAt": 0,
+    "refresh": "",
+    "authMethod": auth_method,
+    "email": email,
+    "tier": "",
+  }
+
+
+def main() -> int:
+  mod = load_packaged()
+  orig_login = mod.login
+
+  def patched_login():
+    entry = orig_login()
+    if isinstance(entry, dict):
+      return entry
+    return agy_cli_login(mod)
+
+  mod.login = patched_login
+  return mod.main()
+
+
+if __name__ == "__main__":
+  raise SystemExit(main())

@@ -1,0 +1,51 @@
+#!/bin/bash
+
+# omarchy:summary=Forget an agent sign-in (user override)
+# omarchy:args=[--yes] [--agent] [agy|claude|codex|copilot|cursor|deepseek|fireworks|grok|minimax|muse|opencode|openrouter|synthetic|zai] [account]
+#
+# Wraps /usr/share/omarchy/bin/omarchy-agent-account-remove so
+# /usr/share/omarchy stays package-owned, while fixing `agy` (Gemini) sign-out
+# to call `agy logout` and refresh via omarchy-agent-usage-update-user.
+
+set -uo pipefail
+
+orig_args=("$@")
+confirm=true
+while [[ ${1:-} == "--yes" || ${1:-} == "--agent" ]]; do
+  [[ $1 == "--yes" ]] && confirm=false
+  shift
+done
+
+provider=${1:-}
+if [[ $provider != "agy" && $provider != "gemini" ]]; then
+  exec /usr/share/omarchy/bin/omarchy-agent-account-remove "${orig_args[@]}"
+fi
+
+provider="agy"
+name="Gemini"
+
+if [[ $confirm == "true" && -t 0 ]] && ! gum confirm "Forget $name? You'd have to sign in again to add it back."; then
+  exit 130
+fi
+
+if command -v agy >/dev/null 2>&1; then
+  agy logout >/dev/null 2>&1 || true
+fi
+
+# Also clear any legacy keyring entry or token file if present.
+secret-tool clear service gemini username antigravity >/dev/null 2>&1 || true
+rm -f "${AGY_DIR:-$HOME/.gemini/antigravity-cli}/antigravity-oauth-token" || exit 1
+
+if command -v agy >/dev/null 2>&1 && agy login --status >/dev/null 2>&1; then
+  echo "Couldn't sign out of Gemini." >&2
+  exit 1
+fi
+
+omarchy-shell omarchy.agents showAgent "$provider" false >/dev/null 2>&1
+echo "Forgot $name."
+
+if [[ -x "$HOME/.local/bin/omarchy-agent-usage-update-user" ]]; then
+  "$HOME/.local/bin/omarchy-agent-usage-update-user" --limits-only "$provider" >/dev/null 2>&1 &
+else
+  omarchy-agent-usage-update --limits-only "$provider" >/dev/null 2>&1 &
+fi
