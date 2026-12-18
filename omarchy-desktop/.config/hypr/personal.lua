@@ -92,13 +92,11 @@ o.rebind("SUPER + CTRL + K", "Keybindings (OmaControl)", "omarchy-shell omacontr
 o.bind("SUPER + CTRL + M", "OmaControl", "omarchy-shell omacontrol toggle")
 o.bind("SUPER + SHIFT + ESCAPE", "OmaControl", "omarchy-shell omacontrol toggle")
 o.bind("SUPER + CTRL + U", "Plugins (OmaControl)", "omarchy-shell omacontrol showPage plugins")
-o.bind("SUPER + CTRL + ALT + W", "Next Wallhaven wallpaper", "omarchy-wallhaven-next --notify")
+-- Replace SUPER+CTRL+ALT+W (was: Toggle weather) with Next Wallhaven wallpaper
+o.rebind("SUPER + CTRL + ALT + W", "Next Wallhaven wallpaper", "omarchy-wallhaven-next --notify")
 o.rebind("SUPER + SHIFT + G", "Google Hub", "omarchy-shell shell toggle omarchy-google-hub")
 
--- Pure-Lua MRU Alt+Tab window switcher (Windows/macOS back-and-forth stack; 0 MiB RAM).
--- Quick tap ping-pongs the last 2 windows across workspaces; holding Alt and tapping
--- Tab / Shift+Tab walks deeper in MRU order without polluting the stack with skipped
--- windows. Escape cancels back to the starting window. Leaves Super+Tab untouched.
+-- fathom: begin. Alt+Tab is Fathom's when enabled; pure-Lua MRU switcher is the fallback.
 do
   pcall(function()
     if hl.get_current_submap() == "mru-alttab" then
@@ -106,7 +104,19 @@ do
     end
   end)
 
-  if not rawget(_G, "__mru_alttab") then
+  local fathom = (os.getenv("HOME") or "") .. "/.config/omarchy/plugins/io.github.mtolhuys.fathom/hypr/fathom.lua"
+  local ok, holds = false, false
+  local f = io.open(fathom, "r")
+  if f then
+    f:close()
+    ok, holds = pcall(dofile, fathom)
+  end
+
+  if not (ok and holds) and not rawget(_G, "__mru_alttab") then
+    -- Pure-Lua MRU Alt+Tab window switcher (Windows/macOS back-and-forth stack; 0 MiB RAM).
+    -- Quick tap ping-pongs the last 2 windows across workspaces; holding Alt and tapping
+    -- Tab / Shift+Tab walks deeper in MRU order without polluting the stack with skipped
+    -- windows. Escape cancels back to the starting window. Leaves Super+Tab untouched.
     local ALT_KEYS = { [64] = true, [108] = true } -- XKB Left Alt, Right Alt
     local st = {
       mru = {},       -- ordered list of window addresses, most-recent first
@@ -288,6 +298,7 @@ do
     st.has_submap = pcall(hl.define_submap, "mru-alttab", bind_submap_keys)
   end
 end
+-- fathom: end.
 
 -- When OmaControl is installed, let it own display rules without fighting the
 -- built-in monitor panel.
@@ -297,16 +308,5 @@ do
   if f then
     f:close()
     omarchy_monitor_panel_settings = false
-  end
-end
-
--- Fathom Alt+Tab switcher (takes over from the MRU fallback above when enabled
--- in shell.json; idempotent if ~/.config/hypr/bindings.lua also loads it).
-do
-  local fathom = (os.getenv("HOME") or "") .. "/.config/omarchy/plugins/io.github.mtolhuys.fathom/hypr/fathom.lua"
-  local f = io.open(fathom, "r")
-  if f then
-    f:close()
-    pcall(dofile, fathom)
   end
 end

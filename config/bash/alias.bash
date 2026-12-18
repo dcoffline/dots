@@ -137,6 +137,7 @@ alias rlog="tail /tmp/rclone-mount.log"
 alias macboot='sudo fdesetup authrestart'
 alias sunshine-macboot='launchctl kickstart -k gui/$(id -u)/sh.brew.sunshine'
 alias omacursor='~/.config/omarchy/plugins/io.github.smoothpixels.cursor-accent/cursor-accent'
+alias lc='omarchy-launch-tui --app-id=TUI.float --title=Linecast linecast'
 
 # File Management
 alias cat=bat
