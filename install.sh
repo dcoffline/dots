@@ -223,6 +223,30 @@ stow_share_envs() {
   stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" "${ignores[@]}" -R -t "$HOME/.local/share" share
 }
 
+# Unstow the share package (per-service .env files + service dirs) and remove
+# any now-empty support dirs that stow_share_envs pre-created.
+unstow_share_envs() {
+  local ignores=()
+  [ -d "$SCRIPT_DIR/share" ] && [ -d "$HOME/.local/share" ] || return 0
+  for d in "$SCRIPT_DIR/share"/*; do
+    [ -d "$d" ] || continue
+    name="$(basename "$d")"
+    target="$HOME/.local/share/$name"
+    if [ -L "$target" ] && ! is_link_to_dots "$target"; then
+      ignores+=("--ignore=^${name}\$" "--ignore=^${name}/")
+    fi
+  done
+  stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" "${ignores[@]}" -D -t "$HOME/.local/share" share >/dev/null 2>&1 || true
+  for d in "$SCRIPT_DIR/share"/*; do
+    [ -d "$d" ] || continue
+    name="$(basename "$d")"
+    target="$HOME/.local/share/$name"
+    if [ -d "$target" ] && [ ! -L "$target" ]; then
+      rmdir "$target" 2>/dev/null || true
+    fi
+  done
+}
+
 # Backup existing files and directories for a stow package
 backup_package() {
   local pkg_name="$1"
@@ -260,6 +284,8 @@ backup_package "config" "$HOME/.config"
 if [ "$INCLUDE_CONTAINERS" -eq 1 ] || [ "$INCLUDE_OLLAMA" -eq 1 ]; then
   backup_package "containers" "$HOME/.config"
   backup_package "user" "$HOME/.config"
+fi
+if [ "$INCLUDE_CONTAINERS" -eq 1 ]; then
   backup_package "share" "$HOME/.local/share"
 fi
 if [ "$INCLUDE_OMARCHY" -eq 1 ]; then
@@ -363,7 +389,7 @@ elif [ "$INCLUDE_OLLAMA" -eq 1 ]; then
     stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user >/dev/null 2>&1 || true
     rm -f "$HOME/.config/systemd/user/.stow-keep"
   fi
-  [ -d "$HOME/.local/share" ] && stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.local/share" share >/dev/null 2>&1 || true
+  unstow_share_envs
   # If stow -D above folded systemd/ into a symlink to $DOTS/ollama, unfold it
   # before stowing into it (otherwise touch writes into the repo and stow aborts).
   if [ -L "$CT_SYSTEMD" ] && is_link_to_dots "$CT_SYSTEMD"; then
@@ -393,8 +419,7 @@ else
     stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$HOME/.config" user >/dev/null 2>&1 || true
     rm -f "$HOME/.config/systemd/user/.stow-keep"
   fi
-  # bare mode still stows the per-service .env files (old local-package behavior)
-  stow_share_envs
+  unstow_share_envs
   rmdir "$HOME/.config/containers/systemd" "$HOME/.config/containers/archive" 2>/dev/null || true
   if is_link_to_dots "$HOME/.config/containers"; then
     rm -rf "$HOME/.config/containers"

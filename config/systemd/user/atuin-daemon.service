@@ -1,0 +1,12 @@
+[Unit]
+Description=Atuin shell history daemon
+
+[Service]
+Type=simple
+Environment="PATH=%h/.local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/usr/bin/env atuin daemon start
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
