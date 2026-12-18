@@ -1,0 +1,18 @@
+diff --git a/ui/LauncherWindow.qml b/ui/LauncherWindow.qml
+index f7b8fbc..251799e 100644
+--- a/ui/LauncherWindow.qml
++++ b/ui/LauncherWindow.qml
+@@ -287,11 +287,11 @@ PanelWindow {
+   readonly property string overlayFrame: window.shown && window.screen
+     ? ["1", window.screen.name, Math.round(card.x), Math.round(card.y), Math.round(card.width), Math.round(card.height)].join(" ")
+     : "0"
+-  onOverlayFrameChanged: superwhisperFrame.write(window.overlayFrame + "\n")
++  onOverlayFrameChanged: if (superwhisperFrame.running) superwhisperFrame.write(window.overlayFrame + "\n")
+   Process {
+     id: superwhisperFrame
+     command: ["python3", decodeURIComponent(Qt.resolvedUrl("../services/superwhisper-frame.py").toString().replace(/^file:\/\//, ""))]
+-    running: true
++    running: false
+     stdinEnabled: true
+     onStarted: superwhisperFrame.write(window.overlayFrame + "\n")
+   }

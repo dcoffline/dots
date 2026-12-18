@@ -125,6 +125,19 @@ PYEOF
       fi
     fi
 
+    # Refresh omacast no-superwhisper patch if present and modified
+    OMACAST_DIR="$PLUGINS_DIR/typecraft.omacast"
+    if [ -d "$OMACAST_DIR/.git" ]; then
+      patch_tmp="$(mktemp)"
+      git -C "$OMACAST_DIR" -c diff.mnemonicPrefix=false diff -- ui/LauncherWindow.qml > "$patch_tmp" || true
+      if [ -s "$patch_tmp" ]; then
+        mv -f "$patch_tmp" "$SCRIPT_DIR/patches/omacast-no-superwhisper.patch"
+        echo "[ 🩹 Captured omacast LauncherWindow.qml patch ]"
+      else
+        rm -f "$patch_tmp"
+      fi
+    fi
+
     # Refresh readable /etc customization copies
     for rel in \
       omarchy-splash/Logo.qml \
@@ -162,6 +175,15 @@ if [ -d "$OMACLICK_DIR" ] && [ -f "$OMACLICK_PATCH" ]; then
   if ! grep -qF "omarchy-wallhaven-next" "$OMACLICK_DIR/config/MenuEntries.js" 2>/dev/null; then
     echo "[ 🩹 Applying omaclick Next Wallpaper patch ]"
     git -C "$OMACLICK_DIR" apply "$OMACLICK_PATCH"
+  fi
+fi
+
+OMACAST_DIR="$PLUGINS_DIR/typecraft.omacast"
+OMACAST_PATCH="$SCRIPT_DIR/patches/omacast-no-superwhisper.patch"
+if [ -d "$OMACAST_DIR" ] && [ -f "$OMACAST_PATCH" ]; then
+  if ! grep -qF "if (superwhisperFrame.running)" "$OMACAST_DIR/ui/LauncherWindow.qml" 2>/dev/null; then
+    echo "[ 🩹 Applying omacast no-superwhisper patch ]"
+    git -C "$OMACAST_DIR" apply "$OMACAST_PATCH"
   fi
 fi
 
