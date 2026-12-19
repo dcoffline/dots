@@ -109,7 +109,7 @@ sweep_rclone_mounts
 # Clean stale mountpoint directories
 for remote in "${RCLONE_REMOTES[@]}"; do
   mountpoint="$RCLONE_BASE_MOUNT/$remote"
-  if [ -d "$mountpoint" ] && ! mount | grep -Fq "$mountpoint"; then
+  if [ -d "$mountpoint" ] && ! is_mounted "$mountpoint"; then
     rmdir "$mountpoint" 2>/dev/null && mkdir -p "$mountpoint" || true
   else
     mkdir -p "$mountpoint"

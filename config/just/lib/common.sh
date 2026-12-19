@@ -65,7 +65,15 @@ resolve_rclone_bin() {
 # Check whether a path is currently mounted (Linux + macOS)
 is_mounted() {
   local path="$1"
-  mountpoint -q "$path" 2>/dev/null || mount | grep -Fq " on $path "
+  local dir real_dir real_path=""
+  dir="$(dirname "$path")"
+  real_dir="$(cd -P "$dir" 2>/dev/null && pwd -P || true)"
+  if [ -n "$real_dir" ]; then
+    real_path="$real_dir/$(basename "$path")"
+  fi
+  mountpoint -q "$path" 2>/dev/null \
+    || mount | grep -Fq " on $path " \
+    || { [ -n "$real_path" ] && mount | grep -Fq " on $real_path "; }
 }
 
 # Run a command with a timeout (uses GNU timeout if available, else Perl alarm for macOS)
@@ -102,13 +110,15 @@ unmount_path() {
 # mounted. Bash 3.2-compatible (macOS /bin/bash).
 sweep_rclone_mounts() {
   local base="$RCLONE_BASE_MOUNT"
+  local base_real
+  base_real="$(cd -P "$base" 2>/dev/null && pwd -P || echo "$base")"
   local mount_table mountpoint
   mount_table="$(mount 2>/dev/null | grep -E 'fuse\.rclone|macfuse|osxfuse' || true)"
   [ -n "$mount_table" ] || return 0
 
   while IFS= read -r mountpoint; do
     [ -n "$mountpoint" ] || continue
-    case "$mountpoint" in "$base"/*) ;; *) continue ;; esac
+    case "$mountpoint" in "$base"/*|"$base_real"/*) ;; *) continue ;; esac
     echo "Sweeping rclone mount: $mountpoint"
     pkill -f "$mountpoint" 2>/dev/null || true
     unmount_path "$mountpoint"
@@ -125,7 +135,7 @@ EOF
   [ -n "$mount_table" ] || return 0
   while IFS= read -r mountpoint; do
     [ -n "$mountpoint" ] || continue
-    case "$mountpoint" in "$base"/*) ;; *) continue ;; esac
+    case "$mountpoint" in "$base"/*|"$base_real"/*) ;; *) continue ;; esac
     if is_mounted "$mountpoint"; then
       echo "Retrying unmount: $mountpoint"
       unmount_path "$mountpoint"
