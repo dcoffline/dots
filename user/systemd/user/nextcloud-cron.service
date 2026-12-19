@@ -1,0 +1,9 @@
+[Unit]
+Description=Run Nextcloud background jobs (cron.php)
+After=nextcloud.service
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/bin/systemctl --user is-active --quiet nextcloud.service
+ExecStart=/usr/bin/podman exec --user www-data nextcloud php -f /var/www/html/cron.php
+TimeoutStartSec=240
