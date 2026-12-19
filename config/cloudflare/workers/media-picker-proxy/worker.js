@@ -77,7 +77,15 @@ const MOUNT_UUID = env.PICKER_PREFIX.split("/")[2];
         .split(env.PICKER_PREFIX)
         .join("")
         .split("/" + env.PICKER_PREFIX.split("/").pop())
-        .join("/picker");
+        .join("/picker")
+        // the masked configureUrl (".../stremio/<uuid>/picker/configure") is a dead
+        // link the app's Settings→Account→Configuration "Open" button uses — upstream
+        // parses "picker" as the encrypted config blob → ENCRYPTION_ERROR. Point it
+        // at the public configurator sign-in (UUID + password) instead.
+        .replace(
+          /https?:\/\/[^/"']*\/stremio\/[0-9a-f-]{36}\/picker\/configure/g,
+          UPSTREAM + "/stremio/configure"
+        );
       headers.set("content-length", String(new TextEncoder().encode(cleaned).length));
       headers.delete("etag"); // body changed; stale validators would serve unrewritten cache
       return new Response(cleaned, { status: resp.status, statusText: resp.statusText, headers });
