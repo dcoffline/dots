@@ -1,0 +1,35 @@
+[Unit]
+Description=Sable language-learning app (Farsi PWA)
+After=network-online.target
+
+[Container]
+ContainerName=sable-langapp
+Image=localhost/sable-langapp:0.1.4
+Network=homelab.network
+PublishPort=127.0.0.1:8089:8080
+Volume=%h/.local/share/sable/data:/data:Z
+Volume=%h/.local/share/sable/packs:/app/packs:ro,Z
+EnvironmentFile=%h/.local/share/sable/sable.env
+Environment=PACKS_DIR=/app/packs
+Environment=STATIC_DIR=/app/build/client
+Environment=DB_PATH=/data/app.db
+Environment=PORT=8080
+# slim image has no curl — node-fetch healthcheck
+HealthCmd=/usr/bin/node -e "fetch('http://localhost:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+HealthInterval=30s
+HealthTimeout=10s
+HealthRetries=3
+AddHost=host.containers.internal:host-gateway
+
+Label=homepage.name=Sable
+Label=homepage.group=Learning
+Label=homepage.icon=book-open
+Label=homepage.href=https://sable.hemati.com
+Label=homepage.description=Offline-first Farsi learning PWA
+
+[Service]
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

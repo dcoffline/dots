@@ -1,0 +1,6 @@
+[Unit]
+Description=Sable SQLite safe-copy before nightly state backup
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/src/dots/local/bin/sable-sqlite-backup.sh
+TimeoutStartSec=120
