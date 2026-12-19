@@ -7,7 +7,7 @@ ContainerName=aiostreams
 
 # Healthcheck so podman/boot-health detects Up-but-hung
 HealthCmd=/nodejs/bin/node -e "fetch('http://localhost:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-Image=ghcr.io/viren070/aiostreams:v2.36.0
+Image=ghcr.io/viren070/aiostreams:v2.39.2
 Network=homelab.network
 EnvironmentFile=%h/.local/share/aiostreams/.env
 Environment=BASE_URL=https://aiostreams.hemati.com
