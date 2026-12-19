@@ -1,0 +1,31 @@
+[Unit]
+Description=llama.cpp Vulkan Inference Server (Qwen4-35B-A3B)
+After=network-online.target
+
+[Container]
+Image=ghcr.io/ggml-org/llama.cpp:server-vulkan
+ContainerName=llama-server
+AutoUpdate=registry
+Network=homelab.network
+
+# Expose the API on tailnet IP (matching ollama) and local loopback (8080 is in use on host)
+PublishPort=100.91.54.39:8081:8080
+PublishPort=127.0.0.1:8081:8080
+
+# Persistent cache for downloaded Hugging Face / llama.cpp GGUF models
+Volume=%h/.local/share/llama-server:/root/.cache:Z
+
+# Pass the AMD Radeon 780M render node for Vulkan compute
+AddDevice=/dev/dri
+GroupAdd=keep-groups
+SecurityLabelDisable=true
+
+# Tuned LLAMA_ARG_* parameters
+EnvironmentFile=%h/.config/containers/systemd/llama-server.env
+
+[Service]
+Restart=always
+TimeoutStartSec=1800
+
+[Install]
+WantedBy=default.target

@@ -27,12 +27,10 @@ Environment=AUTH_USE_AUTH=false
 # Environment= does NOT interpolate ${VAR} against EnvironmentFile.
 EnvironmentFile=%h/.local/share/honcho/honcho-llm.env
 Environment=DERIVER_MODEL_CONFIG__TRANSPORT=openai
-# 2026-12-04: deriver pinned to bee's local gemma4:e4b-32k (non-thinking,
-# extractive-JSON-safe) routed through freellmapi's custom endpoint
-# (api_keys row 8 -> http://100.91.54.39:11434/v1). 'auto' remains the
-# summary/dialectic/dream rotation.
-Environment=DERIVER_MODEL_CONFIG__MODEL=gemma4:e4b-32k
-Environment=DERIVER_MODEL_CONFIG__OVERRIDES__BASE_URL=http://freellmapi:3001/v1
+# 2026-12-18: deriver pinned to bee's local llama-server qwen4-35b-a3b
+Environment=DERIVER_MODEL_CONFIG__MODEL=qwen4-35b-a3b
+Environment=DERIVER_MODEL_CONFIG__OVERRIDES__BASE_URL=http://100.91.54.39:8081/v1
+Environment=DERIVER_MODEL_CONFIG__OVERRIDES__API_KEY=llama
 
 # Insurance: if the 'auto' rotation hands the deriver a model that botches
 # tool-calling, fall back to a proven cheap tool-user.
