@@ -4,7 +4,7 @@
 // env (PICKER_PREFIX), never in DNS, the client-facing URL chain, or this repo.
 // Streaming passes through; WebSocket upgrades are forwarded by returning the upstream
 // response. Rollback: remove the media.hemati.com/* Worker route (tunnel ingress fallback).
-const UPSTREAM = "https://aiostreamsfortheweebsstable.midnightignite.me"; // swap to https://aiostreams.hemati.com after config migration
+const UPSTREAM = "https://aiostreams.hemati.com";
 
 const PICKER_MOUNT_RE = /^\/jellyfin\/[^/]+\//; // already upstream-shaped (masked alias ok)
 
