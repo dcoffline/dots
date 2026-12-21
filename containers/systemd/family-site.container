@@ -25,6 +25,12 @@ Environment=PORT=8000
 HealthCmd=/usr/bin/env python3 -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=5).status == 200 else 1)"
 HealthInterval=60s
 
+Label="homepage.name=Family Site"
+Label=homepage.group=Containers
+Label=homepage.icon=https://family.hemati.com/favicon.ico
+Label=homepage.href=https://family.hemati.com
+Label="homepage.description=Family Notes"
+
 [Service]
 Restart=on-failure
 
