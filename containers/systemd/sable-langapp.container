@@ -23,7 +23,7 @@ AddHost=host.containers.internal:host-gateway
 
 Label="homepage.name=Habla"
 Label=homepage.group=Containers
-Label=homepage.icon=book-open
+Label=homepage.icon=https://cdn.simpleicons.org/immersivetranslate/EA4C89
 Label=homepage.href=https://habla.hemati.com
 Label=homepage.description=Offline-first Farsi learning PWA
 
