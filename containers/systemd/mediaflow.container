@@ -16,7 +16,7 @@ Environment=RUST_LOG=debug
 Network=homelab.network
 
 Label=homepage.name=MediaFlow
-Label=homepage.group=Content
+Label=homepage.group=Containers
 Label=homepage.icon=https://mediaflowtools.com/mediaflow-logo.svg
 Label=homepage.href=https://mediaflow.hemati.com
 Label="homepage.description=Debrid Cache Proxy"

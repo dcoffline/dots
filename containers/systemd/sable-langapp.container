@@ -21,10 +21,10 @@ HealthTimeout=10s
 HealthRetries=3
 AddHost=host.containers.internal:host-gateway
 
-Label=homepage.name=Sable
-Label=homepage.group=Learning
+Label="homepage.name=Habla"
+Label=homepage.group=Containers
 Label=homepage.icon=book-open
-Label=homepage.href=https://sable.hemati.com
+Label=homepage.href=https://habla.hemati.com
 Label=homepage.description=Offline-first Farsi learning PWA
 
 [Service]

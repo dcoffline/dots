@@ -18,7 +18,7 @@ HealthCmd=curl -fsS -o /dev/null http://localhost:8000/ || exit 1
 AddHost=host.containers.internal:host-gateway
 
 Label=homepage.name=Paperless
-Label=homepage.group=Content
+Label=homepage.group=Containers
 Label=homepage.icon=paperless-ngx
 Label=homepage.href=https://paperless.hemati.com
 Label=homepage.description=Document Archive
