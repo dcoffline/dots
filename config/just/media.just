@@ -41,36 +41,8 @@ threadfin-fix-epg:
     echo "✅ Done. Export programmes: $PROGS"
     echo "   Previous mapping DB backed up alongside it (xepg.json.bak-*)"
 
-# Gelato: enable new catalogs & start collection import sync (use --list to inspect)
-gelato-sync *args:
-    python3 ${HOME}/.hermes/scripts/gelato_sync.py {{args}}
+# (Gelato recipes removed 2026-12-24 — Gelato fully removed from Jellyfin.)
 
-# Gelato: show enable state of every catalog
-gelato-list:
-    python3 ${HOME}/.hermes/scripts/gelato_sync.py --list
-
-# Stops jellyfin for the edit (JF overwrites plugin config on shutdown-save).
-# Gelato: prune legacy catalog blocks from Gelato.xml (dry-run first!)
-gelato-prune *args:
-    systemctl --user stop jellyfin.service
-    python3 ${HOME}/.hermes/scripts/gelato_prune_legacy.py {{args}}
-    systemctl --user start jellyfin.service
-
-# Gelato: refresh the cached live-catalog ID list (run while jellyfin is up)
-gelato-prune-ids:
-    python3 ${HOME}/.hermes/scripts/gelato_prune_legacy.py --refresh-cache-only
-
-# Prunes legacy Gelato.xml blocks FIRST, otherwise re-keyed ghost catalogs
-# resurrect duplicate collections on every rebuild.
-# Gelato: wipe ALL collections and rebuild from enabled catalogs (nuclear reset)
-gelato-reset:
-    just --justfile "$HOME/.justfile" gelato-prune
-    python3 ${HOME}/.hermes/scripts/gelato_sync.py --reset
-
-# Jellyfin: restart the user service (busts Gelato's cached manifest)
+# Jellyfin: restart the user service
 jf-restart:
     systemctl --user restart jellyfin.service
-
-# Jellyfin: trigger Gelato collection import sync only (no enabling)
-gelato-sync-run:
-    python3 ${HOME}/.hermes/scripts/gelato_sync.py --sync-only

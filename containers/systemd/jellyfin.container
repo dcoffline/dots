@@ -8,9 +8,9 @@ ContainerName=jellyfin
 # Healthcheck so podman/boot-health detects Up-but-hung
 HealthCmd=curl -fsS --max-time 5 -o /dev/null http://localhost:8096/health || exit 1
 # DB was migrated to 12.0 schema (ExtraIds/Permission columns dropped).
-# 10.11.11 binary + 12.0 DB = broken auth + Gelato SQLite errors.
-# Back on latest (12.x) so the server matches the DB. Gelato is 10.11-only;
-# Remux (ghcr.io/lostb1t/remux) is the replacement for Gelato search/streaming.
+# 10.11.11 binary + 12.0 DB = broken auth + plugin SQLite errors.
+# Back on latest (12.x) so the server matches the DB. Gelato was removed 2026-12-24;
+# debrid media comes from the zurg (Real-Debrid WebDAV) stack via /media/zurg.
 Image=docker.io/jellyfin/jellyfin:latest
 Network=homelab.network
 SecurityLabelDisable=true
@@ -25,15 +25,14 @@ GroupAdd=keep-groups
 # Config and Cache go on the fast SSD
 Volume=%h/.local/share/jellyfin/config:/config
 Volume=%h/.local/share/jellyfin/cache:/cache
-Volume=%h/.local/share/jellyfin/catalogs:/catalogs:ro
 
 # Bulk Media Storage on the HDD (Mounted read-only to prevent writing .nfo/thumbnails in media folders)
 Volume=%h/.mnt/10T:/media:ro
 
-# Gelato catalog stubs — persistent across container recreates (was /tmp/gelato).
-# RW nested bind shadows the ro /media view of the same host dir.
-# No :Z: SecurityLabelDisable=true, 10T content is pre-labeled container_file_t.
-Volume=%h/.mnt/10T/Debrid:/media/gelato-catalogs
+# Zurg WebDAV (Real-Debrid library) mounted via rclone on the host.
+# NOT under /media (ro mount) — nested bind can't mkdir there.
+# Libraries "Debrid Movies"/"Debrid Shows" point at /zurg/{Movies,Shows}.
+Volume=%h/.mnt/rclone/Zurg:/zurg:ro,rshared
 
 Environment=TZ=America/Chicago
 

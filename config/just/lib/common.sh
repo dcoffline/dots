@@ -18,6 +18,7 @@ if [ "$_host" = "fortress" ]; then
     Timeline
     RealDebrid
     AllDebrid
+    Zurg
   )
 else
   RCLONE_REMOTES=(Nextcloud)

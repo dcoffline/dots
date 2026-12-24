@@ -165,8 +165,7 @@ alias la='eza -la --icons=auto --group-directories-first'
 # Chris Titus Linux Utilities (curl one-liner; linutil is no longer installed)
 alias linutil='curl -fsSL https://christitus.com/linux | sh'
 
-# Sync Jellyfin-Gelato with AIOStreams
-alias jf-sync='just jf-restart && just gelato-sync'
+# (Gelato removed 2026-12-24; debrid media now via zurg/RD WebDAV)
 
 # ────── BLUEFIN CLI BLING ──────
 

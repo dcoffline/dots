@@ -1,0 +1,31 @@
+[Unit]
+Description=Zurg WebDAV Server
+After=network-online.target
+
+[Container]
+Image=ghcr.io/debridmediamanager/zurg-testing:latest
+AutoUpdate=registry
+ContainerName=zurg
+Environment=TZ=America/Chicago
+# RD token lives in %h/.local/share/zurg/config.yml (hand-managed, 600, untracked)
+Network=homelab.network
+PublishPort=9999:9999
+
+# The :Z tells SELinux to privately label this directory for this specific container
+Volume=%h/.local/share/zurg/config.yml:/app/config.yml:Z
+Volume=%h/.local/share/zurg/data:/app/data:Z
+
+Label=homepage.name=Zurg
+Label=homepage.group=Content
+Label=homepage.icon=arcticons-zurg
+Label=homepage.href=https://zurg.hemati.com
+Label="homepage.description=Debrid Organizer"
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+# Gives Zurg enough time to cleanly shut down its internal database
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

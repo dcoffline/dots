@@ -123,6 +123,10 @@ for remote in "${RCLONE_REMOTES[@]}"; do
   EXTRA_FLAGS=()
   if [[ "$remote" == "RealDebrid" ]]; then
     EXTRA_FLAGS=( --read-only --dir-cache-time 10s --attr-timeout 1s --multi-thread-streams=0 --cutoff-mode=cautious )
+  elif [[ "$remote" == "Zurg" ]]; then
+    # Zurg WebDAV (localhost zurg container): debrid-style lean flags; falls back to
+    # unmounted dir silently if the zurg container is down (verification loop below covers it).
+    EXTRA_FLAGS=( --read-only --dir-cache-time 10s --attr-timeout 1s --multi-thread-streams=0 --cutoff-mode=cautious --vfs-cache-mode minimal --buffer-size 0 )
   elif [[ "$remote" == "AllDebrid" ]]; then
     # AllDebrid-recommended: minimal cache, no multi-thread, cautious cutoff
     EXTRA_FLAGS=( --read-only --dir-cache-time 10s --attr-timeout 1s --multi-thread-streams=0 --cutoff-mode=cautious --vfs-cache-mode minimal --buffer-size 0 )
@@ -155,7 +159,7 @@ echo -e "\nMount commands issued."
 
 # 5. Post-mount verification (debrid WebDAVs: auth can go stale silently)
 sleep 3
-for remote in "RealDebrid" "AllDebrid"; do
+for remote in "RealDebrid" "AllDebrid" "Zurg"; do
   mountpoint="$RCLONE_BASE_MOUNT/$remote"
   if ! is_mounted "$mountpoint"; then
     continue
