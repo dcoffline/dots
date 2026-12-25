@@ -5,5 +5,6 @@ After=nextcloud.service
 [Service]
 Type=oneshot
 ExecCondition=/usr/bin/systemctl --user is-active --quiet nextcloud.service
+ExecCondition=/usr/bin/bash -c '[ "$(/usr/bin/podman inspect --format "{{.State.Health.Status}}" nextcloud 2>/dev/null)" = "healthy" ]'
 ExecStart=/usr/bin/podman exec --user www-data nextcloud php -f /var/www/html/cron.php
 TimeoutStartSec=240
