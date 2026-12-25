@@ -16,16 +16,15 @@
           version: 6
           key: "{{HOMEPAGE_VAR_PIHOLE_KEY}}"
           fields: ["queries", "blocked", "blocked_percent", "gravity"]
-- AI:
-    - Hermes:
-        icon: hermes
-        href: https://athena.hemati.com/chat
-        description: AI Harness for Athena
-        server: podman
-        container: athena
 - Containers:
     - God's Eye View:
         icon: https://cdn-icons-png.flaticon.com/512/1791/1791989.png
         href: https://gev.hemati.com
         description: Satellite Maps
         ping: https://gev.hemati.com
+    - Hermes:
+        icon: hermes
+        href: https://athena.hemati.com/chat
+        description: AI Harness for Athena
+        server: podman
+        container: athena
