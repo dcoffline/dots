@@ -1,0 +1,30 @@
+[Unit]
+Description=Murmur (Umbrel Hermes frontend) - connects to local Hermes dashboard
+After=network-online.target
+
+[Container]
+Image=ghcr.io/getumbrel/murmur:0.22
+ContainerName=murmur
+Network=homelab.network
+PublishPort=127.0.0.1:3000:3000
+Volume=murmur:/data
+# Secrets + HERMES_USERNAME/HERMES_PASSWORD (dashboard sign-in) live here (git-crypt tracked).
+# Host podman cannot resolve /opt/data (it's a container-side path) — use the real repo path.
+EnvironmentFile=%h/src/dots/share/hermes/.env
+Environment=HERMES_URL=http://host.containers.internal:9119
+Environment=HERMES_NAME=Athena
+# Murmur only auto-allows IPs/localhost/*.local/*.ts.net; allow the tunnel hostname
+Environment=MURMUR_ALLOWED_HOSTS=murmur.hemati.com
+AutoUpdate=registry
+Label=homepage.name=Murmur
+Label=homepage.group=AI
+Label=homepage.icon=chatgpt
+Label=homepage.href=https://murmur.hemati.com
+Label=homepage.description=Hermes chat frontend
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
