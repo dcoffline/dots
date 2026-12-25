@@ -17,10 +17,10 @@ Environment=HERMES_NAME=Athena
 Environment=MURMUR_ALLOWED_HOSTS=murmur.hemati.com
 AutoUpdate=registry
 Label=homepage.name=Murmur
-Label=homepage.group=AI
-Label=homepage.icon=chatgpt
+Label=homepage.group=Containers
+Label=homepage.icon=murmur
 Label=homepage.href=https://murmur.hemati.com
-Label=homepage.description=Hermes chat frontend
+Label="homepage.description=Hermes Agent Frontend"
 
 [Service]
 Restart=always
