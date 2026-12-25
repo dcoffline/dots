@@ -11,14 +11,18 @@ Volume=murmur:/data
 # Secrets + HERMES_USERNAME/HERMES_PASSWORD (dashboard sign-in) live here (git-crypt tracked).
 # Host podman cannot resolve /opt/data (it's a container-side path) — use the real repo path.
 EnvironmentFile=%h/src/dots/share/hermes/.env
-Environment=HERMES_URL=http://host.containers.internal:9119
+# The gateway Webapp (9119) suffixes its sign-in cookie names (hermes_session_at_<digest>) and
+# refuses browser-login tokens as Bearer — Murmur speaks neither dialect. The standalone
+# `hermes dashboard` listener (athena-dashboard.service, port 9120) uses bare cookies and
+# accepts Bearer, which is what Murmur needs. Do not change to 9119.
+Environment=HERMES_URL=http://host.containers.internal:9120
 Environment=HERMES_NAME=Athena
 # Murmur only auto-allows IPs/localhost/*.local/*.ts.net; allow the tunnel hostname
 Environment=MURMUR_ALLOWED_HOSTS=murmur.hemati.com
 AutoUpdate=registry
 Label=homepage.name=Murmur
 Label=homepage.group=Containers
-Label=homepage.icon=murmur
+Label=homepage.icon=https://getumbrel.github.io/umbrel-apps-gallery/murmur/icon.svg
 Label=homepage.href=https://murmur.hemati.com
 Label="homepage.description=Hermes Agent Frontend"
 

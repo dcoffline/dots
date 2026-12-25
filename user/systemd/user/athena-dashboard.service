@@ -1,0 +1,18 @@
+[Unit]
+Description=Athena Dashboard listener (standalone `hermes dashboard`, port 9120) — bare auth cookies
+# Separate from the gateway Webapp on 9119 (which suffixes its sign-in cookie names with a
+# gateway-home digest and refuses browser-login tokens as Bearer — see hermes_cli/webapp_sign_in.py).
+# Murmur (ghcr.io/getumbrel/murmur) only speaks the standalone dashboard's auth dialect:
+# bare cookie names + provider tokens accepted as Bearer. Do NOT point a browser tunnel here;
+# athena.hemati.com keeps serving the Webapp on 9119.
+
+[Service]
+Type=simple
+WorkingDirectory=%h
+ExecStart=%h/.local/share/hermes/scripts/athena-enter.sh -- %h/.local/share/hermes/hermes-agent/.venv/bin/hermes dashboard --host 0.0.0.0 --port 9120 --no-open
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target
