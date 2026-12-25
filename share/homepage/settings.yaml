@@ -15,14 +15,10 @@ layout:
     header: true
   Security:
     header: true
-  AI:
-    header: true
-    style: row
-    columns: 6
   Containers:
     header: true
     style: row
-    columns: 5
+    columns: 6
   Sites:
     header: true
     style: row
