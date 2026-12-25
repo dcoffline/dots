@@ -4,7 +4,7 @@
 
 [Unit]
 Description=Hamilton family notes web app (behind Cloudflare Access)
-After=network-online.target
+After=network-online.target rclone.service
 
 [Container]
 ContainerName=family-site
@@ -33,6 +33,7 @@ Label="homepage.description=Family Notes"
 
 [Service]
 Restart=on-failure
+RestartSec=5
 
 [Install]
 WantedBy=default.target

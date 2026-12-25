@@ -16,6 +16,7 @@ PublishPort=127.0.0.1:8991:8991
 [Service]
 Restart=always
 RestartSec=3
+TimeoutStartSec=240
 
 [Install]
 WantedBy=default.target
