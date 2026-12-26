@@ -18,7 +18,7 @@ layout:
   Containers:
     header: true
     style: row
-    columns: 7
+    columns: 5
   Sites:
     header: true
     style: row
