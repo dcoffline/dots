@@ -47,8 +47,8 @@ Restart=always
 TimeoutStartSec=300
 # Cap memory so catalog scans and search cannot push the host into swap thrash.
 # Explicit MemorySwapMax ensures excess allocations don't fill system swap.
-MemoryHigh=6G
-MemoryMax=8G
+MemoryHigh=8G
+MemoryMax=10G
 MemorySwapMax=1G
 
 [Install]
