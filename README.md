@@ -161,3 +161,13 @@ Stowed into `~/.local/bin/`.
 | `just clean-apple [dir]` | Remove macOS `._*` and `.DS_Store` junk |
 
 For interactive aliases and shortcuts, see **[CHEATSHEET.md](CHEATSHEET.md)**.
+
+## Autostart convention (2026-12-29)
+
+`~/.config/autostart` is a REAL directory on every host, never a symlink into
+$DOTS. Universal autostarts (dots `config/autostart/*.desktop`) are stowed as
+per-file symlinks into that dir; machine-specific autostarts are real files
+that live only on the host that needs them and are NOT committed. When adding
+a universal entry to `config/autostart/`, re-run install.sh on each host to
+link it. If a host's `~/.config/autostart` is still a dir-symlink, convert:
+`rm ~/.config/autostart && mkdir ~/.config/autostart && for f in ~/src/dots/config/autostart/*; do ln -s "$f" ~/.config/autostart/; done`
