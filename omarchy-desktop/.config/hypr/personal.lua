@@ -62,6 +62,12 @@ end
 -- Replace CTRL+ALT+DELETE (was: Close all windows) with session logout
 o.rebind("CTRL + ALT + DELETE", "Log out", "omarchy-system logout")
 
+-- Copilot key is remapped to Right Super in /etc/keyd/default.conf.
+hl.unbind("SUPER + SHIFT + code:201")
+
+-- Force screensaver
+o.bind("SUPER + CTRL + ALT + L", "Screensaver", "omarchy-launch-screensaver force")
+
 -- Default agent launcher (supports user-space custom agents like athena)
 o.rebind("SUPER + SHIFT + A", "Agent", "omarchy-agent-user --pick")
 
@@ -89,9 +95,12 @@ o.rebind("SUPER + CTRL + D", "Displays (OmaControl)", "omarchy-shell omacontrol 
 o.rebind("SUPER + CTRL + N", "Network (OmaControl)", "omarchy-shell omacontrol showPage network")
 o.rebind("SUPER + CTRL + P", "Power (OmaControl)", "omarchy-shell omacontrol showPage power")
 o.rebind("SUPER + CTRL + K", "Keybindings (OmaControl)", "omarchy-shell omacontrol showPage bindings")
-o.bind("SUPER + CTRL + M", "OmaControl", "omarchy-shell omacontrol toggle")
 o.bind("SUPER + SHIFT + ESCAPE", "OmaControl", "omarchy-shell omacontrol toggle")
 o.bind("SUPER + CTRL + U", "Plugins (OmaControl)", "omarchy-shell omacontrol showPage plugins")
+o.rebind("SUPER + CTRL + M", "Cliamp", { tui = "cliamp", focus = true })
+o.rebind("SUPER + ALT + W", "Linecast", "omarchy-launch-tui --app-id=TUI.float --title=Linecast linecast weather")
+o.rebind("SUPER + SHIFT + CTRL + L", "Lock explorer", "omarchy-shell lock explore")
+o.rebind("SUPER + SHIFT + E", "Telegram", "omarchy-launch-or-focus telegram 'uwsm-app -- Telegram'")
 -- Replace SUPER+CTRL+ALT+W (was: Toggle weather) with Next Wallhaven wallpaper
 o.rebind("SUPER + CTRL + ALT + W", "Next Wallhaven wallpaper", "omarchy-wallhaven-next --notify")
 o.rebind("SUPER + SHIFT + G", "Google Hub", "omarchy-shell shell toggle omarchy-google-hub")

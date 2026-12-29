@@ -3,6 +3,7 @@ provider = "ytmusic"
 initial_directory = "~/Music"
 ytdlp_path = ""
 visualizer = "Bars"
+speed = 2.00
 
 [radio]
 country = "US"
