@@ -1,13 +1,14 @@
 [Desktop Entry]
-Type=Application
-Name=TuxTalk
-GenericName=Voice Dictation
+Categories=Utility;
 Comment=Hold a key, talk, and your words are typed for you
 Exec=/home/eric/AppImages/TuxTalk.AppImage
+GenericName=Voice Dictation
+Hidden=true
 Icon=/home/eric/.local/share/icons/hicolor/256x256/apps/tuxtalk.png
-Terminal=false
-Categories=Utility;
 Keywords=dictation;voice;speech;whisper;ai;transcription;
+Name=TuxTalk
 StartupNotify=true
 StartupWMClass=TuxTalk
+Terminal=false
+Type=Application
 X-GNOME-Autostart-enabled=true
