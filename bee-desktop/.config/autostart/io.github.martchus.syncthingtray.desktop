@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Syncthing Tray
-Comment=Tray companion for Syncthing (vault sync via fortress)
-Exec=flatpak run io.github.martchus.syncthingtray
-Icon=syncthing-tray
-Terminal=false
-Categories=Network;FileTransfer;
-X-KDE-autostart-phase=0
