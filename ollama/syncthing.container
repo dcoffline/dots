@@ -11,6 +11,7 @@ Volume=%h/Obsidian:/var/syncthing/Obsidian/Hemati:Z
 PublishPort=22000:22000
 PublishPort=22000:22000/udp
 PublishPort=21027:21027/udp
+PublishPort=127.0.0.1:8384:8384
 Environment=PGID=0
 Environment=PUID=0
 AutoUpdate=registry
