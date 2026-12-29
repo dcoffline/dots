@@ -67,7 +67,7 @@ set +a
 if [ "$ENV_TYPE" == "container" ]; then
   echo "[ 🏗️  Container environment detected ]"
 elif [ "$INCLUDE_KDE" -eq 1 ]; then
-  backup_package "bee-desktop" "$HOME"
+  KDE_BACKUP=1
 fi
 if [ "${IS_MAC:-0}" -eq 1 ]; then
   echo "[ 🍏 macOS host detected ]"
