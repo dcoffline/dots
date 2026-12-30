@@ -75,8 +75,12 @@ if [[ "$OS_TYPE" != "Darwin" ]]; then
   # Append Linux-specific flags
   # With --vfs-cache-mode full, reads are already buffered via the VFS disk cache,
   # so a large per-file RAM --buffer-size is redundant and spikes memory usage.
+  if grep -qE '^[[:space:]]*user_allow_other([[:space:]]|$)' /etc/fuse.conf 2>/dev/null; then
+    COMMON_FLAGS+=( --allow-other )
+  else
+    echo "⚠️ user_allow_other not enabled in /etc/fuse.conf; mounting without --allow-other"
+  fi
   COMMON_FLAGS+=(
-    --allow-other
     --umask 002
     --dir-perms 775
     --file-perms 664
@@ -149,7 +153,12 @@ for remote in "${RCLONE_REMOTES[@]}"; do
   fi
 
   echo "Mounting $remote → $mountpoint"
-  nohup "$RCLONE" mount "${remote}:" "$mountpoint" "${COMMON_FLAGS[@]}" "${EXTRA_FLAGS[@]}" >/dev/null 2>&1 &
+  # Ensure system setuid /usr/bin/fusermount3 takes precedence over Homebrew's non-setuid libfuse
+  if [[ "$OS_TYPE" != "Darwin" ]]; then
+    PATH="/usr/bin:/bin:$PATH" nohup "$RCLONE" mount "${remote}:" "$mountpoint" "${COMMON_FLAGS[@]}" "${EXTRA_FLAGS[@]}" >/dev/null 2>&1 &
+  else
+    nohup "$RCLONE" mount "${remote}:" "$mountpoint" "${COMMON_FLAGS[@]}" "${EXTRA_FLAGS[@]}" >/dev/null 2>&1 &
+  fi
   echo $! >"$PID_DIR/${remote}.pid"
   sleep 1
 done

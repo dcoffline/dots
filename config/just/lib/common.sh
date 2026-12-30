@@ -97,7 +97,9 @@ unmount_path() {
       || diskutil unmount force "$mountpoint" 2>/dev/null \
       || true
   else
-    fusermount3 -uz "$mountpoint" 2>/dev/null \
+    /usr/bin/fusermount3 -uz "$mountpoint" 2>/dev/null \
+      || /usr/bin/fusermount -uz "$mountpoint" 2>/dev/null \
+      || fusermount3 -uz "$mountpoint" 2>/dev/null \
       || fusermount -uz "$mountpoint" 2>/dev/null \
       || fusermount -u "$mountpoint" 2>/dev/null \
       || true
