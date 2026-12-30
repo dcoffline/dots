@@ -162,6 +162,12 @@ alias la='eza -la --icons=auto --group-directories-first'
 # Ghostty Terminal
 [ "$OS_TYPE" = "linux" ] && [ -x "$HOME/AppImages/ghostty.appimage" ] && alias ghostty="$HOME/AppImages/ghostty.appimage"
 
+# LFM-Bench
+[ "$OS_TYPE" = "mac" ] && alias lfm-off='launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.eric.lfm-llama.plist'
+[ "$OS_TYPE" = "mac" ] && alias lfm-on='launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.eric.lfm-llama.plist'
+[ "$OS_TYPE" = "mac" ] && alias lfm-restart='launchctl kickstart -k gui/$(id -u)/com.eric.lfm-llama'
+[ "$OS_TYPE" = "mac" ] && alias lfm-status='launchctl list | grep lfm-llama; curl -s http://100.112.41.10:8081/health; tail -f ~/.local/share/lfm-llama/logs/launchd.log'
+
 # Chris Titus Linux Utilities (curl one-liner; linutil is no longer installed)
 alias linutil='curl -fsSL https://christitus.com/linux | sh'
 
