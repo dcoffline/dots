@@ -34,6 +34,9 @@ Volume=%h/.mnt/10T:/media:ro
 # Libraries "Debrid Movies"/"Debrid Shows" point at /zurg/{Movies,Shows}.
 Volume=%h/.mnt/rclone/Zurg:/zurg:ro,rshared
 
+# Gelato stub folders (persistent on host SSD)
+Volume=%h/.local/share/jellyfin/gelato:/gelato
+
 Environment=TZ=America/Chicago
 
 Label=homepage.name=Jellyfin
