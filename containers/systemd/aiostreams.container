@@ -20,7 +20,7 @@ Volume=%h/.local/share/aiostreams:/app/data:Z
 Label=homepage.name=AIOStreams
 Label=homepage.group=Containers
 Label=homepage.icon=https://cdn.jsdelivr.net/gh/selfhst/icons/png/aiostreams-light.png
-Label=homepage.href=https://aiostreams.hemati.com/jellyfin
+Label=homepage.href=https://aiostreams.hemati.com
 Label="homepage.description=Stream Aggregator"
 
 [Service]
