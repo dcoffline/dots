@@ -6,6 +6,7 @@ After=network-online.target
 ContainerName=syncthing
 Image=docker.io/syncthing/syncthing:latest
 AutoUpdate=registry
+Exec=--no-browser
 
 # Network=host enables seamless local network discovery (mDNS / UPnP)
 Network=host

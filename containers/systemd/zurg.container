@@ -17,7 +17,7 @@ Volume=%h/.local/share/zurg/data:/app/data:Z
 
 Label=homepage.name=Zurg
 Label=homepage.group=Containers
-Label=homepage.icon=https://zurg.hemati.com/favicon.png
+Label=homepage.icon=https://zurg.debridmediamanager.com/favicon.ico
 Label=homepage.href=https://zurg.hemati.com
 Label="homepage.description=Debrid Organizer"
 
