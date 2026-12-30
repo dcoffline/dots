@@ -772,3 +772,23 @@ plugup() {
   git -C "$dir" pull --rebase --autostash || return $?
   command -v omarchy-shell &>/dev/null && omarchy-shell -q shell reloadPlugins
 }
+
+# Run LazyVim TUI course (auto-install from GitHub if not yet present)
+nvim-course() {
+  local bin="$HOME/.local/bin/nvim-course"
+  local repo_dir="$HOME/src/nvim-course"
+
+  if [[ ! -x "$bin" ]]; then
+    echo "Installing nvim-course..."
+    mkdir -p "$HOME/src" "$HOME/.local/bin"
+    if [[ -d "$repo_dir/.git" ]]; then
+      git -C "$repo_dir" pull --ff-only || return 1
+    else
+      git clone https://github.com/dcoffline/nvim-course.git "$repo_dir" || return 1
+    fi
+    chmod +x "$repo_dir/app.py"
+    ln -sf "$repo_dir/app.py" "$bin"
+  fi
+
+  "$bin" "$@"
+}
