@@ -1,0 +1,7 @@
+[Unit]
+Description=Second Brain nightly ingestion (vault + Fathom + TwinMind -> Qdrant)
+OnFailure=second-brain-alert.service
+[Service]
+Type=oneshot
+ExecStart=%h/src/projects/second-brain/.venv/bin/python %h/src/projects/second-brain/ingest.py
+TimeoutStartSec=1800

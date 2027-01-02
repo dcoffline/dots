@@ -1,0 +1,5 @@
+[Unit]
+Description=Discord alert when second-brain-ingest fails
+[Service]
+Type=oneshot
+ExecStart=%h/src/dots/local/bin/second-brain-alert.py

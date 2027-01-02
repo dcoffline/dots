@@ -8,6 +8,7 @@ Image=docker.io/plexinc/pms-docker:latest
 AutoUpdate=registry
 Network=homelab.network
 SecurityLabelDisable=true
+Environment=PLEX_CLAIM=claim-8SrynTFzb27kjFzsTd4z
 
 # Main web interface and streaming port
 PublishPort=32400:32400
