@@ -405,8 +405,24 @@ elif [ "$INCLUDE_OLLAMA" -eq 1 ]; then
   rm -f "$CT_SYSTEMD/.stow-keep"
 else
   echo "[ ⏭️  Skipping container symlinks (pass --containers or --ollama)... ]"
-  # Remove any previously stowed container symlinks pointing into this repo
-  if [ -L "$CT_SYSTEMD" ] && is_link_to_dots "$CT_SYSTEMD"; then
+  # bee guard (2027-01-02): a bare run used to UNSTOW the ollama quadlet, wiping
+  # ~/.config/containers/systemd on bee (caused the 2026-12-29 syncthing outage;
+  # agent sessions compounded it by rm-ing links directly). If live links still
+  # resolve into $SCRIPT_DIR/ollama, leave them alone — the host is in bee mode.
+  ollama_links_live=0
+  if [ -d "$CT_SYSTEMD" ]; then
+    for _l in "$CT_SYSTEMD"/*; do
+      [ -L "$_l" ] || continue
+      case "$(readlink -f "$_l" 2>/dev/null)" in
+        "$SCRIPT_DIR"/ollama/*|"$SCRIPT_DIR_REAL"/ollama/*)
+          ollama_links_live=1
+          ;;
+      esac
+    done
+  fi
+  if [ "$ollama_links_live" -eq 1 ]; then
+    echo "[ 🦙 ollama quadlet links detected — keeping them (pass --containers to switch modes) ]"
+  elif [ -L "$CT_SYSTEMD" ] && is_link_to_dots "$CT_SYSTEMD"; then
     rm -f "$CT_SYSTEMD"
   elif [ -d "$CT_SYSTEMD" ]; then
     stow -d "$SCRIPT_DIR" "${STOW_FLAGS[@]}" -D -t "$CT_SYSTEMD" ollama >/dev/null 2>&1 || true
