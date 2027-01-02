@@ -5,6 +5,13 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
 # macOS support
 if [[ "$OSTYPE" == darwin* ]]; then
   echo "Running as macOS on $(uname -m)" >>"$HOME/.config/sunshine/sunshine_script.log"
+  rm -f /tmp/sunshine-streaming "$HOME/.config/sunshine/.prev_displayplacer"
+
+  # If mac-display-manager is installed, let it restore the LG TV or headless Remote Screen cleanly
+  if command -v mac-display-manager >/dev/null 2>&1; then
+    mac-display-manager --once 2>/dev/null || true
+    exit 0
+  fi
 
   # 1. Restore Dell physical monitor as Main display at (0,0) and move Remote Screen to (2560,1440)
   python3 -c '

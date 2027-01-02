@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""
+mac-display-manager: Automatic display manager for clamshell TV + headless virtual display.
+
+Behavior:
+  - When LG TV is connected:
+      * Disconnects BetterDisplay virtual screen ("Remote Screen")
+      * If lid is open (Built-in Display present): mirrors Built-in Display onto LG TV at 1280x720 HiDPI
+      * If lid is closed (Built-in Display absent): sets LG TV as sole main display at 1280x720 HiDPI
+  - When LG TV is NOT connected:
+      * Connects BetterDisplay virtual screen ("Remote Screen")
+      * If lid is closed (headless): sets "Remote Screen" as main display at 2560x1440 HiDPI
+"""
+
+import argparse
+import ctypes
+import logging
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+
+TV_ID = "470D521A-877D-4AAD-89AC-36F3229A016A"
+TV_SERIAL = "s16843009"
+DUMMY_ID = "14A3A748-0DBA-42B8-8F50-A6A446628F33"
+DUMMY_SERIAL = "s20230421"
+BUILTIN_ID = "37D8832A-2D66-02CA-B9F7-8F30A301B230"
+VIRTUAL_ID = "0BDA5B94-A611-4F5D-816E-161E875645A1"
+VIRTUAL_SERIAL = "s3546859106"
+VIRTUAL_NAME = "Remote Screen"
+
+TV_RES = "1280x720"
+TV_SPEC = "res:1280x720 hz:60 color_depth:8 enabled:true scaling:on origin:(0,0) degree:0"
+
+DUMMY_RES = "2560x1440"
+DUMMY_SPEC = "res:2560x1440 hz:60 color_depth:8 enabled:true scaling:on origin:(0,0) degree:0"
+
+VIRTUAL_RES = "2560x1440"
+VIRTUAL_SPEC = "res:2560x1440 hz:60 color_depth:4 enabled:true scaling:on origin:(0,0) degree:0"
+
+DISPLAYPLACER = "/opt/homebrew/bin/displayplacer"
+BETTERDISPLAYCLI = "/opt/homebrew/bin/betterdisplaycli"
+
+POLL_INTERVAL = 3.0
+DEBOUNCE_SECONDS = 3.0
+SAFETY_RESYNC_SECONDS = 60.0
+STREAM_FLAG = "/tmp/sunshine-streaming"
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [mac-display-manager] %(levelname)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+log = logging.getLogger("mac-display-manager")
+
+_stop = False
+
+
+def _handle_signal(signum, _frame):
+    global _stop
+    log.info("Received signal %s, exiting.", signum)
+    _stop = True
+
+
+def get_online_cg_displays():
+    """Fast, zero-subprocess query of currently online CoreGraphics display IDs."""
+    try:
+        cg = ctypes.cdll.LoadLibrary(
+            "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
+        )
+        max_displays = 16
+        displays = (ctypes.c_uint32 * max_displays)()
+        count = ctypes.c_uint32(0)
+        err = cg.CGGetOnlineDisplayList(max_displays, displays, ctypes.byref(count))
+        if err == 0:
+            return tuple(sorted(displays[i] for i in range(count.value)))
+    except Exception as exc:
+        log.debug("CGGetOnlineDisplayList failed: %s", exc)
+    return None
+
+
+def ensure_betterdisplay_running(timeout=20.0):
+    """Ensure BetterDisplay is running and responding to CLI."""
+    if not os.path.exists(BETTERDISPLAYCLI):
+        log.error("betterdisplaycli not found at %s", BETTERDISPLAYCLI)
+        return False
+
+    res = subprocess.run(
+        [BETTERDISPLAYCLI, "get", "-identifiers"],
+        capture_output=True,
+        text=True,
+        timeout=5,
+    )
+    if res.returncode == 0 and res.stdout.strip():
+        return True
+
+    log.info("BetterDisplay not responding; launching in background...")
+    subprocess.run(["/usr/bin/open", "-g", "-j", "-a", "BetterDisplay"], check=False)
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline and not _stop:
+        time.sleep(1.5)
+        try:
+            res = subprocess.run(
+                [BETTERDISPLAYCLI, "get", "-identifiers"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            if res.returncode == 0 and res.stdout.strip():
+                log.info("BetterDisplay is ready.")
+                return True
+        except subprocess.TimeoutExpired:
+            pass
+
+    log.warning("Timed out waiting for BetterDisplay CLI.")
+    return False
+
+
+def query_displays():
+    """Parse `displayplacer list` into a dict of persistent_id -> metadata and the current command line."""
+    res = subprocess.run(
+        [DISPLAYPLACER, "list"],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    if res.returncode != 0:
+        raise RuntimeError(f"displayplacer list failed: {res.stderr.strip()}")
+
+    out = res.stdout
+    screens = {}
+    blocks = out.split("Persistent screen id: ")
+    for block in blocks[1:]:
+        lines = block.splitlines()
+        sid = lines[0].strip()
+        info = {
+            "id": sid,
+            "serial": None,
+            "resolution": None,
+            "scaling": None,
+            "origin": None,
+            "is_main": False,
+        }
+        for line in lines[1:]:
+            if line.startswith("Serial screen id:"):
+                info["serial"] = line.split(":", 1)[1].strip()
+            elif line.startswith("Resolution:"):
+                info["resolution"] = line.split(":", 1)[1].strip()
+            elif line.startswith("Scaling:"):
+                info["scaling"] = line.split(":", 1)[1].strip()
+            elif line.startswith("Origin:"):
+                origin_val = line.split(":", 1)[1].strip()
+                info["origin"] = origin_val.split()[0]
+                if "main display" in origin_val:
+                    info["is_main"] = True
+        screens[sid] = info
+
+    current_cmd = ""
+    for line in reversed(out.splitlines()):
+        if line.strip().startswith("displayplacer "):
+            current_cmd = line.strip()
+            break
+
+    return screens, current_cmd
+
+
+def set_virtual_connected(connected: bool):
+    state = "on" if connected else "off"
+    if not ensure_betterdisplay_running():
+        return False
+    log.info("Setting BetterDisplay virtual screen '%s' connected=%s", VIRTUAL_NAME, state)
+    res = subprocess.run(
+        [BETTERDISPLAYCLI, "set", f"-nameLike={VIRTUAL_NAME}", f"-connected={state}"],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    if res.returncode != 0:
+        log.warning("betterdisplaycli returned %d: %s", res.returncode, res.stderr.strip())
+        return False
+    return True
+
+
+def run_displayplacer(*args):
+    cmd = [DISPLAYPLACER, *args]
+    log.info("Running: %s", " ".join(cmd))
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+    if res.returncode != 0:
+        log.warning("displayplacer returned %d: %s", res.returncode, res.stderr.strip())
+        return False
+    return True
+
+
+def find_tv_id(screens):
+    """Find the LG TV by persistent UUID or fallback to its EDID serial (survives hub/port changes)."""
+    if TV_ID in screens:
+        return TV_ID
+    for sid, info in screens.items():
+        if sid != BUILTIN_ID and info.get("serial") == TV_SERIAL:
+            return sid
+    return None
+
+
+def find_dummy_id(screens):
+    """Find the hardware HDMI dummy plug (HDP-V105) by UUID or EDID serial."""
+    if DUMMY_ID in screens:
+        return DUMMY_ID
+    for sid, info in screens.items():
+        if sid != BUILTIN_ID and info.get("serial") == DUMMY_SERIAL:
+            return sid
+    return None
+
+
+def find_virtual_id(screens):
+    """Find BetterDisplay Remote Screen by persistent UUID or EDID serial."""
+    if VIRTUAL_ID in screens:
+        return VIRTUAL_ID
+    for sid, info in screens.items():
+        if sid != BUILTIN_ID and info.get("serial") == VIRTUAL_SERIAL:
+            return sid
+    return None
+
+
+def reconcile(ignore_stream_flag=False):
+    """Inspect active displays and converge to the desired TV, dummy plug, or virtual display state."""
+    if not ignore_stream_flag and os.path.exists(STREAM_FLAG):
+        log.debug("Sunshine stream active (%s present); skipping reconcile.", STREAM_FLAG)
+        return
+
+    try:
+        screens, current_cmd = query_displays()
+    except Exception as exc:
+        log.error("Failed to query displays: %s", exc)
+        return
+
+    tv_id = find_tv_id(screens)
+    dummy_id = find_dummy_id(screens)
+    has_tv = tv_id is not None
+    has_dummy = dummy_id is not None
+    has_builtin = BUILTIN_ID in screens
+    virt_id = find_virtual_id(screens)
+    has_virtual = virt_id is not None
+
+    if has_tv:
+        # 1. Disconnect software virtual display when physical LG TV is connected
+        if has_virtual:
+            set_virtual_connected(False)
+            time.sleep(1.5)
+            try:
+                screens, current_cmd = query_displays()
+                tv_id = find_tv_id(screens)
+                dummy_id = find_dummy_id(screens)
+                has_tv = tv_id is not None
+                has_dummy = dummy_id is not None
+                has_builtin = BUILTIN_ID in screens
+            except Exception as exc:
+                log.error("Failed to re-query displays after virtual disconnect: %s", exc)
+                return
+            if not has_tv:
+                return
+
+        tv = screens[tv_id]
+        tv_ok = (
+            tv["resolution"] == TV_RES
+            and tv["scaling"] == "on"
+            and tv["origin"] == "(0,0)"
+            and tv["is_main"]
+        )
+
+        # Mirror Built-in and/or Dummy Plug onto LG TV so there are no phantom extended screens
+        mirror_ids = [tv_id]
+        if has_builtin:
+            mirror_ids.append(BUILTIN_ID)
+        if has_dummy:
+            mirror_ids.append(dummy_id)
+
+        if len(mirror_ids) > 1:
+            group = "+".join(mirror_ids)
+            if not (f"id:{group}" in current_cmd and tv_ok):
+                log.info("LG TV (%s) active with %d other display(s); mirroring onto LG TV at %s HiDPI.", tv_id, len(mirror_ids) - 1, TV_RES)
+                run_displayplacer(f"id:{group} {TV_SPEC}")
+        else:
+            if not tv_ok:
+                log.info("LG TV (%s) detected (lid closed); setting LG TV to %s HiDPI.", tv_id, TV_RES)
+                run_displayplacer(f"id:{tv_id} {TV_SPEC}")
+    elif has_dummy:
+        # 2. Hardware HDMI dummy plug present (headless) -> prefer it over software Remote Screen
+        if has_virtual:
+            set_virtual_connected(False)
+            time.sleep(1.5)
+            try:
+                screens, current_cmd = query_displays()
+                dummy_id = find_dummy_id(screens)
+                has_dummy = dummy_id is not None
+                has_builtin = BUILTIN_ID in screens
+            except Exception as exc:
+                log.error("Failed to re-query displays after virtual disconnect: %s", exc)
+                return
+            if not has_dummy:
+                return
+
+        if not has_builtin:
+            dummy = screens[dummy_id]
+            dummy_ok = (
+                dummy["resolution"] == DUMMY_RES
+                and dummy["scaling"] == "on"
+                and dummy["origin"] == "(0,0)"
+                and dummy["is_main"]
+            )
+            if not dummy_ok:
+                log.info("Headless HDMI dummy plug (%s); setting to %s HiDPI.", dummy_id, DUMMY_RES)
+                run_displayplacer(f"id:{dummy_id} {DUMMY_SPEC}")
+    else:
+        # 3. Neither LG TV nor HDMI dummy plug connected -> fall back to BetterDisplay Remote Screen
+        if not has_virtual:
+            log.info("No physical display or dummy plug connected; enabling virtual display '%s'.", VIRTUAL_NAME)
+            if set_virtual_connected(True):
+                for _ in range(10):
+                    time.sleep(0.5)
+                    try:
+                        screens, current_cmd = query_displays()
+                    except Exception:
+                        continue
+                    virt_id = find_virtual_id(screens)
+                    if virt_id is not None:
+                        has_virtual = True
+                        has_builtin = BUILTIN_ID in screens
+                        break
+
+        if has_virtual and not has_builtin:
+            virt = screens[virt_id]
+            virt_ok = (
+                virt["resolution"] == VIRTUAL_RES
+                and virt["origin"] == "(0,0)"
+                and virt["is_main"]
+            )
+            if not virt_ok:
+                log.info("Headless mode; setting '%s' (%s) to %s.", VIRTUAL_NAME, virt_id, VIRTUAL_RES)
+                run_displayplacer(f"id:{virt_id} {VIRTUAL_SPEC}")
+
+
+def print_status():
+    screens, current_cmd = query_displays()
+    tv_id = find_tv_id(screens)
+    dummy_id = find_dummy_id(screens)
+    virt_id = find_virtual_id(screens)
+    print(f"LG TV connected:      {tv_id is not None} ({tv_id or 'none'})")
+    print(f"HDMI Dummy connected: {dummy_id is not None} ({dummy_id or 'none'})")
+    print(f"Built-in connected:   {BUILTIN_ID in screens}")
+    print(f"Virtual connected:    {virt_id is not None} ({virt_id or 'none'})")
+    print(f"Current displayplacer: {current_cmd}")
+
+
+def watch():
+    signal.signal(signal.SIGTERM, _handle_signal)
+    signal.signal(signal.SIGINT, _handle_signal)
+
+    log.info("Starting mac-display-manager watcher...")
+    # Wait briefly on login so WindowServer & BetterDisplay can settle
+    time.sleep(2.0)
+    ensure_betterdisplay_running(timeout=20.0)
+    reconcile()
+
+    last_cg = get_online_cg_displays()
+    last_reconcile = time.monotonic()
+
+    while not _stop:
+        time.sleep(POLL_INTERVAL)
+        if _stop:
+            break
+
+        cur_cg = get_online_cg_displays()
+        now = time.monotonic()
+
+        if cur_cg is not None and cur_cg != last_cg:
+            log.info("Display topology changed (%s -> %s); debouncing %.1fs...", last_cg, cur_cg, DEBOUNCE_SECONDS)
+            time.sleep(DEBOUNCE_SECONDS)
+            if _stop:
+                break
+            reconcile()
+            last_cg = get_online_cg_displays()
+            last_reconcile = time.monotonic()
+        elif now - last_reconcile >= SAFETY_RESYNC_SECONDS:
+            reconcile()
+            last_cg = get_online_cg_displays()
+            last_reconcile = time.monotonic()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Manage LG TV mirroring and headless virtual display on macOS.")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--once", action="store_true", help="Reconcile display state once and exit.")
+    group.add_argument("--status", action="store_true", help="Print current display state and exit.")
+    group.add_argument("--watch", action="store_true", help="Run continuously (default).")
+    args = parser.parse_args()
+
+    if args.status:
+        print_status()
+    elif args.once:
+        reconcile(ignore_stream_flag=True)
+    else:
+        watch()
+
+
+if __name__ == "__main__":
+    main()

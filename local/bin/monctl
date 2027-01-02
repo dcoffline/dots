@@ -17,64 +17,110 @@ if [[ "$OSTYPE" == darwin* ]]; then
     REFRESH="60"
   fi
 
-  # 1. Ensure BetterDisplay virtual screen is connected (never disconnect it)
-  if command -v betterdisplaycli >/dev/null 2>&1; then
-    betterdisplaycli set -nameLike="Remote Screen" -connected=on 2>/dev/null || true
-  fi
-
-  # 2. Arrange displays: Mirror Dell onto Remote Screen as master at (0,0)
+  # 1. Check if hardware HDMI dummy plug (HDP-V105) is present and supports the requested resolution.
+  #    If so, use it directly (hardware GPU framebuffer, 8-bit color, no virtual display churn).
+  #    Otherwise, ensure BetterDisplay Remote Screen is connected.
   if command -v displayplacer >/dev/null 2>&1; then
     python3 -c '
 import subprocess, re, sys, time
 
 target_res = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else "2560x1440"
-try:
-    tw, th = map(int, target_res.split("x"))
-except Exception:
-    tw, th = 2560, 1440
 
-try:
+def scan():
     out = subprocess.check_output(["displayplacer", "list"], text=True)
     screens = out.split("Persistent screen id: ")
     virtual_id = None
     physical_id = None
+    physical_name = None
+    dummy_id = None
+    dummy_supports_res = False
     v_is_main = False
     v_cur_res = None
+    d_is_main = False
+    d_cur_res = None
     p_cur_origin = None
 
     for s in screens[1:]:
         lines = s.splitlines()
         sid = lines[0].strip()
-        if sid.startswith("0BDA5B94") or "s3546859106" in sid:
+        block = "\n".join(lines)
+        if sid.startswith("0BDA5B94") or "s3546859106" in block:
             virtual_id = sid
             v_is_main = any("main display" in l for l in lines)
             for line in lines:
                 m = re.match(r"^Resolution:\s+(\d+x\d+)", line)
                 if m:
                     v_cur_res = m.group(1)
-        elif sid.startswith("8FF805E8") or "s1095512908" in sid:
+        elif sid.startswith("14A3A748") or "s20230421" in block:
+            dummy_id = sid
+            d_is_main = any("main display" in l for l in lines)
+            dummy_supports_res = f"res:{target_res} " in block
+            for line in lines:
+                m = re.match(r"^Resolution:\s+(\d+x\d+)", line)
+                if m:
+                    d_cur_res = m.group(1)
+        elif sid.startswith("8FF805E8") or "s1095512908" in block:
             physical_id = sid
+            physical_name = "DELL"
             for line in lines:
                 m = re.match(r"^Origin:\s+(\([^)]+\))", line)
                 if m:
                     p_cur_origin = m.group(1)
+        elif sid.startswith("470D521A") or "s16843009" in block:
+            physical_id = sid
+            physical_name = "LG TV"
+            for line in lines:
+                m = re.match(r"^Origin:\s+(\([^)]+\))", line)
+                if m:
+                    p_cur_origin = m.group(1)
+    return virtual_id, physical_id, physical_name, dummy_id, dummy_supports_res, v_is_main, v_cur_res, d_is_main, d_cur_res, p_cur_origin
+
+try:
+    virtual_id, physical_id, physical_name, dummy_id, dummy_supports_res, v_is_main, v_cur_res, d_is_main, d_cur_res, p_cur_origin = scan()
+
+    # Fast path: hardware HDMI dummy plug supports target_res directly (no virtual display needed)
+    if dummy_id and dummy_supports_res and not physical_id:
+        if virtual_id:
+            subprocess.run(["betterdisplaycli", "set", "-nameLike=Remote Screen", "-connected=off"], capture_output=True)
+            time.sleep(0.5)
+        if not (d_is_main and d_cur_res == target_res):
+            subprocess.check_call(["displayplacer", f"id:{dummy_id} res:{target_res} hz:60 color_depth:8 enabled:true scaling:on origin:(0,0) degree:0"])
+            time.sleep(0.5)
+        sys.exit(0)
+
+    # Otherwise ensure Remote Screen is connected and settled
+    if not virtual_id:
+        subprocess.run(["betterdisplaycli", "set", "-nameLike=Remote Screen", "-connected=on"], capture_output=True)
+        for _ in range(8):
+            time.sleep(0.5)
+            virtual_id, physical_id, physical_name, dummy_id, dummy_supports_res, v_is_main, v_cur_res, d_is_main, d_cur_res, p_cur_origin = scan()
+            if virtual_id:
+                break
 
     if virtual_id and physical_id:
         if v_is_main and v_cur_res == target_res and p_cur_origin == "(0,0)":
-            # Already mirrored with Remote Screen as master at target resolution
-            subprocess.run(["betterdisplaycli", "set", "-nameLike=DELL", "-brightness=0"], capture_output=True)
+            if physical_name == "DELL":
+                subprocess.run(["betterdisplaycli", "set", "-nameLike=DELL", "-brightness=0"], capture_output=True)
             sys.exit(0)
 
-        # Set resolution on virtual screen via BetterDisplay first
         subprocess.run(["betterdisplaycli", "set", "-nameLike=Remote Screen", f"-resolution={target_res}"], capture_output=True)
-
-        # Mirror Dell onto Remote Screen (Remote Screen is master at (0,0))
         cmd = ["displayplacer", f"id:{virtual_id}+{physical_id} res:{target_res} origin:(0,0)"]
         subprocess.check_call(cmd)
-        subprocess.run(["betterdisplaycli", "set", "-nameLike=DELL", "-brightness=0"], capture_output=True)
-        time.sleep(0.5)
+        if physical_name == "DELL":
+            subprocess.run(["betterdisplaycli", "set", "-nameLike=DELL", "-brightness=0"], capture_output=True)
+        time.sleep(1.0)
+    elif virtual_id and dummy_id:
+        subprocess.run(["betterdisplaycli", "set", "-nameLike=Remote Screen", f"-resolution={target_res}"], capture_output=True)
+        subprocess.check_call(["displayplacer", f"id:{virtual_id}+{dummy_id} res:{target_res} origin:(0,0)"])
+        time.sleep(1.0)
+    elif virtual_id:
+        if not (v_is_main and v_cur_res == target_res):
+            subprocess.run(["betterdisplaycli", "set", "-nameLike=Remote Screen", f"-resolution={target_res}"], capture_output=True)
+            subprocess.check_call(["displayplacer", f"id:{virtual_id} res:{target_res} origin:(0,0)"])
+            time.sleep(1.0)
     elif physical_id:
         subprocess.check_call(["displayplacer", f"id:{physical_id} res:{target_res} origin:(0,0)"])
+        time.sleep(0.5)
 except Exception as e:
     print(f"monctl error: {e}", file=sys.stderr)
 ' "$RES" "$REFRESH" 2>/dev/null

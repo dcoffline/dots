@@ -1,0 +1,30 @@
+#!/bin/bash
+# lid-sleep: Toggle macOS lid-closed headless mode (pmset disablesleep)
+# Usage: lid-sleep [on|off|status]
+#   off    -> disables sleep completely (safe for headless clamshell)
+#   on     -> re-enables normal sleep (use before putting MacBook in a bag)
+#   status -> shows current SleepDisabled and batt status
+
+set -euo pipefail
+
+case "${1:-status}" in
+  off|headless)
+    sudo pmset -a disablesleep 1
+    echo "Lid-close sleep DISABLED (headless clamshell mode active)."
+    ;;
+  on|travel)
+    sudo pmset -a disablesleep 0
+    echo "Lid-close sleep ENABLED (safe for travel/battery)."
+    ;;
+  status)
+    pmset -g | grep -E "SleepDisabled|autorestart|sleep |womp" || true
+    if command -v batt >/dev/null 2>&1; then
+      echo "--- batt ---"
+      batt status 2>/dev/null || echo "batt daemon not running (start with: sudo brew services start batt)"
+    fi
+    ;;
+  *)
+    echo "Usage: lid-sleep [on|off|status]" >&2
+    exit 1
+    ;;
+esac

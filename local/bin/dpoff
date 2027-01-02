@@ -5,6 +5,7 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
 # macOS support
 if [[ "$OSTYPE" == darwin* ]]; then
   echo "Running as macOS on $(uname -m)" >>"$HOME/.config/sunshine/sunshine_script.log"
+  touch /tmp/sunshine-streaming
 
   # Save pre-stream display configuration to restore on disconnect (ignore mirrored configs)
   if command -v displayplacer >/dev/null 2>&1; then
