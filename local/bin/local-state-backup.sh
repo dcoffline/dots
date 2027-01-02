@@ -31,6 +31,7 @@ SERVICES=(
   "vane:.local/share/vane"
   "open-webui:.local/share/open-webui"
   "sable:.local/share/sable"
+  "qdrant:.local/share/qdrant"
   "family-site-state:/var/home/eric/.local/share/containers/storage/volumes/family-site-state"
 )
 

@@ -20,9 +20,10 @@ GroupAdd=keep-groups
 Volume=%h/.local/share/plex/config:/config:Z
 Volume=%h/.local/share/plex/transcode:/transcode:Z
 
-# Read-only media shares matching Jellyfin
+# Read-only media shares matching Jellyfin (Zurg at top level — its mount
+# point can't be created inside the read-only /media)
 Volume=%h/.mnt/10T:/media:ro
-Volume=%h/.mnt/rclone/Zurg:/media/zurg:ro,rshared
+Volume=%h/.mnt/rclone/Zurg:/zurg:ro,rshared
 
 EnvironmentFile=%h/.secrets
 Environment=TZ=America/Chicago
@@ -31,7 +32,7 @@ Environment=PLEX_GID=1000
 Environment=TMPDIR=/tmp
 
 Label=homepage.name=Plex
-Label=homepage.group=Servers
+Label=homepage.group=Containers
 Label=homepage.icon=plex
 Label=homepage.href=https://plex.hemati.com
 Label="homepage.description=Plex Media Server"
