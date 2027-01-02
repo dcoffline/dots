@@ -15,6 +15,11 @@ This project manages the configuration and installation of a development environ
 - **Secrets Management**: Sensitive files (`home/.secrets`, `local/share/**/*.env`, `*.secret`) are transparently encrypted and tracked using **`git-crypt`**. Commits are guarded by a pre-push secret scanner and a symlink integrity checker (`check_links.sh`).
 
 ## Idempotency Rules & Gotchas
+- **Quadlet/stow guardrails (MANDATORY — violations caused two service outages, Dec 2026–Jan 2027)**:
+  - NEVER delete, `rm`, unstow, or replace symlinks under `~/.config/` (especially `~/.config/containers/systemd/`) — these are Stow-managed links. A "dangling-looking" link there is expected; report it, don't fix it by deletion. Diagnose with `.githooks/check_links.sh`.
+  - Current layout: fortress quadlets = `containers/systemd/`; bee quadlets = `ollama/` (stowed by `install.sh --ollama --no-apps`). The old `config/containers/...` path is retired — never reference it.
+  - The only dots clone per host is `~/src/dots`; the old `~/src/github.com/dcoffline/dotfiles` path is retired everywhere.
+  - A bare `./install.sh` run is safe now (keeps live ollama links) but always pass the mode flag (`--containers` on fortress, `--ollama` on bee) to be explicit.
 - Since `~` is shared between host and container, most dotfiles should remain static and universal.
 - In Distrobox containers, `/home` (including `/home/linuxbrew/.linuxbrew`) is mounted from the host, making all host Homebrew CLI binaries directly accessible inside containers without wrapper shims.
 
