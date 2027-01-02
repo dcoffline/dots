@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Save the current Omarchy desktop wallpaper to ~/Pictures/Wallpapers/Saved.
+
+set -euo pipefail
+
+CURRENT_LINK="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/current/background"
+DEST_DIR="${WALLPAPER_SAVE_DIR:-$HOME/Pictures/Wallpapers/Saved}"
+NOTIFY=0
+
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") [--dir <path>] [--notify]
+
+Copy the current Omarchy desktop wallpaper into ${DEST_DIR}.
+EOF
+}
+
+notify() {
+  local urgency="$1" title="$2" body="$3" icon="${4:-}"
+  (( NOTIFY )) || return 0
+  if [[ -n $icon && -f $icon ]]; then
+    notify-send -u "$urgency" -t 4000 -i "$icon" "$title" "$body" >/dev/null 2>&1 || true
+  else
+    notify-send -u "$urgency" -t 4000 "$title" "$body" >/dev/null 2>&1 || true
+  fi
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --dir)
+      [[ $# -ge 2 ]] || { echo "Missing value for --dir" >&2; exit 2; }
+      DEST_DIR="$2"
+      shift 2
+      ;;
+    --notify)
+      NOTIFY=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [[ ! -e $CURRENT_LINK ]]; then
+  echo "No current background found at $CURRENT_LINK" >&2
+  notify normal "Save Wallpaper" "No current wallpaper found."
+  exit 1
+fi
+
+SRC="$(realpath "$CURRENT_LINK")"
+if [[ ! -f $SRC ]]; then
+  echo "Current background target is not a file: $SRC" >&2
+  notify normal "Save Wallpaper" "Wallpaper file missing: $SRC"
+  exit 1
+fi
+
+mkdir -p "$DEST_DIR"
+FILENAME="$(basename "$SRC")"
+DEST="$DEST_DIR/$FILENAME"
+
+WALLHAVEN_NOTE=""
+if [[ $FILENAME =~ ^wallhaven-([a-zA-Z0-9]+)\. ]]; then
+  WALLHAVEN_NOTE=" (https://wallhaven.cc/w/${BASH_REMATCH[1]})"
+fi
+
+if [[ -f $DEST ]] && cmp -s "$SRC" "$DEST"; then
+  echo "Already saved: $DEST${WALLHAVEN_NOTE}"
+  notify low "Wallpaper Already Saved" "${FILENAME}${WALLHAVEN_NOTE}" "$DEST"
+  exit 0
+fi
+
+cp -f "$SRC" "$DEST"
+echo "Saved: $DEST${WALLHAVEN_NOTE}"
+notify low "Wallpaper Saved" "${FILENAME} → ${DEST_DIR/#$HOME/~}${WALLHAVEN_NOTE}" "$DEST"

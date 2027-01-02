@@ -103,6 +103,7 @@ o.rebind("SUPER + SHIFT + CTRL + L", "Lock explorer", "omarchy-shell lock explor
 o.rebind("SUPER + SHIFT + E", "Telegram", "omarchy-launch-or-focus telegram 'uwsm-app -- Telegram'")
 -- Replace SUPER+CTRL+ALT+W (was: Toggle weather) with Next Wallhaven wallpaper
 o.rebind("SUPER + CTRL + ALT + W", "Next Wallhaven wallpaper", "omarchy-wallhaven-next --notify")
+o.bind("SUPER + SHIFT + CTRL + W", "Save current wallpaper", "omarchy-wallhaven-save --notify")
 o.rebind("SUPER + SHIFT + G", "Google Hub", "omarchy-shell shell toggle omarchy-google-hub")
 
 -- fathom: begin. Alt+Tab is Fathom's when enabled; pure-Lua MRU switcher is the fallback.
